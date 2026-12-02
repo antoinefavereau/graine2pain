@@ -21,9 +21,8 @@ export default function Navbar() {
   const itemRefs = useRef<Array<HTMLLIElement | null>>([]);
 
   const links: NavbarLink[] = [
-    { href: "/", label: "Accueil", color: "primary", icon: "home" },
     {
-      href: "/about",
+      href: "/",
       label: "Présentation",
       color: "secondary",
       icon: "person",

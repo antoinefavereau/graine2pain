@@ -1,6 +1,5 @@
 {
   "Navbar": {
-    "home": "Accueil",
     "about": "Présentation",
     "projects": "Projets",
     "contact": "Me contacter",
@@ -15,11 +14,6 @@
     "locationValue": "Paris, France (Ouverte à la mobilité)",
     "role": "Product Designer"
   },
-  "Home": {
-    "latestProjects": "Derniers projets",
-    "recommendationsLetter": "Voir la lettre complète",
-    "productDesigner": "Product Designer"
-  },
   "Projects": {
     "title": "Projets",
     "empty": "Aucun projet pour le moment.",
@@ -33,8 +27,7 @@
     "description": "Portfolio et présentation d'Athéna Moreau, Product Designer UX/UI.",
     "introTitle": "Enchantée !",
     "introText": "Spécialisée en conception d'interfaces, j'allie mes <bold>8 ans de bagage académique en design</bold> et <bold>2 ans d'expérience terrain</bold> dans le <bold>Product Design UX-UI</bold>. J'aime traduire des problématiques complexes en solutions visuellement élégantes et intuitives.",
-    "avatarAlt": "Avatar 3D d'Athéna Moreau",
-    "soon": "Page bientôt disponible..."
+    "avatarAlt": "Avatar 3D d'Athéna Moreau"
   },
   "Contact": {
     "title": "Me contacter",

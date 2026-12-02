@@ -63,8 +63,8 @@ let previousIndicatorState: {
 let cachedExpandedPositions: { left: number; width: number }[] = [];
 let cachedTextWidths: number[] = [];
 
-const fallbackWidths = [104, 144, 104, 144];
-const fallbackTextWidths = [56, 96, 56, 96];
+const fallbackWidths = [144, 104, 144];
+const fallbackTextWidths = [96, 56, 96];
 
 const getExpandedFallback = (index: number) => {
   let left = 0;
@@ -105,12 +105,6 @@ export default function Navbar({ className }: NavbarProps = {}) {
   const links: NavbarLink[] = [
     {
       href: "/",
-      label: t("home"),
-      icon: "home",
-      color: "primary",
-    },
-    {
-      href: "/about",
       label: t("about"),
       icon: "person",
       color: "secondary",
