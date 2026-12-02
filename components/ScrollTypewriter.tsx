@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useRef } from "react";
+import { ElementType, ReactNode, useRef } from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -102,6 +102,8 @@ export interface ScrollTypewriterProps {
   charsPerSecond?: number;
   /** Maximum erasing speed in characters per second (default 200) */
   eraseCharsPerSecond?: number;
+  /** HTML element tag to render for the wrapper (default "div") */
+  as?: "div" | "h1" | "h2" | "h3" | "p";
 }
 
 export default function ScrollTypewriter({
@@ -112,8 +114,10 @@ export default function ScrollTypewriter({
   end = "bottom 75%",
   charsPerSecond = 100,
   eraseCharsPerSecond = 200,
+  as = "div",
 }: ScrollTypewriterProps) {
-  const container = useRef<HTMLDivElement>(null);
+  const Tag = as as ElementType;
+  const container = useRef<HTMLElement>(null);
   const cursorRef = useRef<HTMLSpanElement>(null);
   const progressRef = useRef<number | null>(null);
 
@@ -280,7 +284,7 @@ export default function ScrollTypewriter({
   );
 
   return (
-    <div ref={container} className={`relative ${className}`}>
+    <Tag ref={container} className={`relative ${className}`}>
       {content ? (
         <RichText data={content} converters={jsxConverters} />
       ) : (
@@ -292,6 +296,6 @@ export default function ScrollTypewriter({
         className="absolute top-0 left-0 w-0.5 bg-current pointer-events-none animate-[blink_1.5s_steps(2)_infinite]"
         style={{ opacity: 0 }}
       />
-    </div>
+    </Tag>
   );
 }
