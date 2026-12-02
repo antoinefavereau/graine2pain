@@ -12,7 +12,7 @@ export async function generateMetadata() {
 
 export default async function AboutPage() {
   return (
-    <div className="relative flex flex-col justify-between overflow-x-hidden">
+    <div className="relative flex flex-col justify-between overflow-x-clip">
       <main className="w-full">
         <About />
       </main>

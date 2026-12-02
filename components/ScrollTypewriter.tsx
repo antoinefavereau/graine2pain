@@ -1,6 +1,6 @@
 "use client";
 
-import { ElementType, ReactNode, useRef } from "react";
+import { ElementType, ReactNode, RefObject, useRef } from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -104,6 +104,8 @@ export interface ScrollTypewriterProps {
   eraseCharsPerSecond?: number;
   /** HTML element tag to render for the wrapper (default "div") */
   as?: "div" | "h1" | "h2" | "h3" | "p";
+  /** Optional external ScrollTrigger element (useful inside sticky containers) */
+  triggerRef?: RefObject<HTMLElement | null>;
 }
 
 export default function ScrollTypewriter({
@@ -115,6 +117,7 @@ export default function ScrollTypewriter({
   charsPerSecond = 100,
   eraseCharsPerSecond = 200,
   as = "div",
+  triggerRef,
 }: ScrollTypewriterProps) {
   const Tag = as as ElementType;
   const container = useRef<HTMLElement>(null);
@@ -215,7 +218,7 @@ export default function ScrollTypewriter({
       };
 
       const st = ScrollTrigger.create({
-        trigger: container.current,
+        trigger: triggerRef?.current ?? container.current,
         scroller: document.body,
         start,
         end,
@@ -279,6 +282,7 @@ export default function ScrollTypewriter({
         end,
         charsPerSecond,
         eraseCharsPerSecond,
+        triggerRef,
       ],
     },
   );
