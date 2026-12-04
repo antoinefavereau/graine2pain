@@ -29,7 +29,27 @@
     "introText": "Spécialisée en conception d'interfaces, j'allie mes <bold>8 ans de bagage académique en design</bold> et <bold>2 ans d'expérience terrain</bold> dans le <bold>Product Design UX-UI</bold>. J'aime traduire des problématiques complexes en solutions visuellement élégantes et intuitives.",
     "avatarAlt": "Avatar 3D d'Athéna Moreau",
     "skillsTitle": "Compétences",
-    "skillsSubtitle": "Analyse Hardskills"
+    "skillsSubtitle": "Analyse Hardskills",
+    "hardSkills": {
+      "softwareTitle": "Logiciels principaux",
+      "creativity": "Créativité",
+      "specialty": "Spécialité",
+      "adobeSuite": "Suite Adobe",
+      "planning": "Planning",
+      "ai": "IA",
+      "methodologiesTitle": "Méthodologies",
+      "discovery": "Discovery",
+      "uxResearch": "UX Research",
+      "userTesting": "Tests utilisateur",
+      "workshops": "Animation d'ateliers",
+      "delivery": "Delivery",
+      "highFidelityUi": "UI Design haute fidélité",
+      "interfaceSimplification": "Simplification d'interfaces",
+      "advancedDesignSystems": "Design Systems avancé",
+      "bonus": "Bonus",
+      "frontendBasics": "Notions de Front-end",
+      "andMore": "plus encore ..."
+    }
   },
   "Contact": {
     "title": "Me contacter",

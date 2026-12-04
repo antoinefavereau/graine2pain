@@ -1,11 +1,117 @@
 "use client";
 
-import { forwardRef, HTMLAttributes, useCallback, useRef } from "react";
+import {
+  Fragment,
+  forwardRef,
+  HTMLAttributes,
+  useCallback,
+  useRef,
+} from "react";
 import { twMerge } from "tailwind-merge";
 import { useTranslations } from "next-intl";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+import Card from "@/components/Card";
+import Icon from "@/components/Icon";
 import FigmaEditCard from "@/components/FigmaEditCard";
 import ScrollTypewriter from "@/components/ScrollTypewriter";
+import type { IconType } from "react-icons";
+import {
+  SiFigma,
+  SiJira,
+  SiNotion,
+  SiClaude,
+  SiGooglegemini,
+} from "react-icons/si";
+import { TbBrandAdobe } from "react-icons/tb";
+import { RiOpenaiFill } from "react-icons/ri";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const PILL_CLASS =
+  "inline-flex items-center rounded-full border border-grey-base/70 bg-grey-black/30 px-2.5 py-0.5 text-xs text-grey-lighter whitespace-nowrap";
+
+const GOOGLE_LETTERS = [
+  { char: "G", color: "#4285F4" },
+  { char: "o", color: "#EA4335" },
+  { char: "o", color: "#FBBC05" },
+  { char: "g", color: "#4285F4" },
+  { char: "l", color: "#34A853" },
+  { char: "e", color: "#EA4335" },
+] as const;
+
+interface SoftwareItem {
+  name?: string;
+  labelKey?: string;
+  icon: IconType;
+  badgeKey?: string;
+}
+
+interface SoftwareCategory {
+  titleKey: string;
+  items: SoftwareItem[];
+}
+
+interface MethodologyCategory {
+  titleKey: string;
+  items: string[];
+}
+
+const HARD_SKILLS_DATA: {
+  software: SoftwareCategory[];
+  methodologies: MethodologyCategory[];
+  certifications: string[];
+} = {
+  software: [
+    {
+      titleKey: "hardSkills.creativity",
+      items: [
+        { name: "Figma", icon: SiFigma, badgeKey: "hardSkills.specialty" },
+        { labelKey: "hardSkills.adobeSuite", icon: TbBrandAdobe },
+      ],
+    },
+    {
+      titleKey: "hardSkills.planning",
+      items: [
+        { name: "Jira", icon: SiJira },
+        { name: "Notion", icon: SiNotion },
+      ],
+    },
+    {
+      titleKey: "hardSkills.ai",
+      items: [
+        { name: "Claude", icon: SiClaude },
+        { name: "Gemini", icon: SiGooglegemini },
+        { name: "Chat GPT", icon: RiOpenaiFill },
+      ],
+    },
+  ],
+  methodologies: [
+    {
+      titleKey: "hardSkills.discovery",
+      items: [
+        "hardSkills.uxResearch",
+        "hardSkills.userTesting",
+        "hardSkills.workshops",
+      ],
+    },
+    {
+      titleKey: "hardSkills.delivery",
+      items: [
+        "hardSkills.highFidelityUi",
+        "hardSkills.interfaceSimplification",
+        "hardSkills.advancedDesignSystems",
+      ],
+    },
+    {
+      titleKey: "hardSkills.bonus",
+      items: ["hardSkills.frontendBasics"],
+    },
+  ],
+  certifications: ["Introduction to LLM", "Introduction to Generative AI"],
+};
 
 export interface AboutHardSkillsProps extends HTMLAttributes<HTMLElement> {}
 
@@ -13,6 +119,9 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
   function AboutHardSkills({ className, ...props }, ref) {
     const t = useTranslations("About");
     const trackRef = useRef<HTMLDivElement>(null);
+    const softwareBlockRef = useRef<HTMLDivElement>(null);
+    const methodologiesBlockRef = useRef<HTMLDivElement>(null);
+    const googleSkillsBlockRef = useRef<HTMLDivElement>(null);
 
     const setSectionRef = useCallback(
       (node: HTMLDivElement | null) => {
@@ -24,6 +133,53 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
         }
       },
       [ref],
+    );
+
+    useGSAP(
+      () => {
+        const track = trackRef.current;
+        const softwareBlock = softwareBlockRef.current;
+        const methodologiesBlock = methodologiesBlockRef.current;
+        const googleSkillsBlock = googleSkillsBlockRef.current;
+        if (
+          !track ||
+          !softwareBlock ||
+          !methodologiesBlock ||
+          !googleSkillsBlock
+        )
+          return;
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: track,
+            scroller: document.body,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 1,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        tl.fromTo(
+          softwareBlock,
+          { x: -80, opacity: 0 },
+          { x: 0, opacity: 1, duration: 1, ease: "power2.out" },
+        )
+          .fromTo(
+            methodologiesBlock,
+            { x: 80, opacity: 0 },
+            { x: 0, opacity: 1, duration: 1, ease: "power2.out" },
+            "+=0.25",
+          )
+          .fromTo(
+            googleSkillsBlock,
+            { x: 80, opacity: 0 },
+            { x: 0, opacity: 1, duration: 1, ease: "power2.out" },
+            "+=0.25",
+          )
+          .to({}, { duration: 0.5 });
+      },
+      { scope: trackRef },
     );
 
     return (
@@ -55,7 +211,122 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
           <p className="text-sm sm:text-lg md:text-xl text-primary-base">
             {t("skillsSubtitle")}
           </p>
-          {/* Future scrubbed hard-skills blocks */}
+          {/* Bloc 1 : Logiciels principaux (Gauche) */}
+          <Card
+            ref={softwareBlockRef}
+            wrapperClassName="mt-4 md:mt-6 lg:mt-8 w-full max-w-[270px] lg:max-w-[290px] opacity-0 will-change-transform pointer-events-auto"
+            className="p-5 flex flex-col gap-4"
+          >
+            <h3 className="text-lg sm:text-xl font-bold text-grey-lighter">
+              {t("hardSkills.softwareTitle")}
+            </h3>
+
+            {HARD_SKILLS_DATA.software.map((category, categoryIndex) => (
+              <Fragment key={category.titleKey}>
+                {categoryIndex > 0 && (
+                  <div className="h-px w-full bg-white/10" />
+                )}
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm font-medium text-secondary-base">
+                    {t(category.titleKey)}
+                  </p>
+                  {category.items.map((item) => {
+                    const ItemIcon = item.icon;
+                    const label = item.labelKey ? t(item.labelKey) : item.name;
+                    const itemKey = item.labelKey ?? item.name;
+
+                    return (
+                      <div
+                        key={itemKey}
+                        className="flex items-center justify-between gap-2 text-sm text-grey-lighter"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <ItemIcon
+                            aria-hidden="true"
+                            className="w-4 h-4 shrink-0 text-grey-lighter"
+                          />
+                          <span>{label}</span>
+                        </span>
+                        {item.badgeKey && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-secondary-black/80 border border-secondary-darker px-2.5 py-0.5 text-[11px] text-grey-lighter whitespace-nowrap">
+                            <Icon
+                              name="star"
+                              className="text-[13px]! text-secondary-light"
+                            />
+                            <span>{t(item.badgeKey)}</span>
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </Fragment>
+            ))}
+          </Card>
+
+          {/* Colonne droite : Méthodologies + Google Skills */}
+          <div className="mt-4 md:mt-0 md:absolute md:top-24 lg:top-28 md:bottom-10 lg:bottom-12 md:right-10 lg:right-14 flex flex-col justify-between items-start gap-4 w-full md:max-w-[330px] lg:max-w-[375px] xl:max-w-[400px]">
+            {/* Bloc 2 : Méthodologies (Haut droite) */}
+            <Card
+              ref={methodologiesBlockRef}
+              wrapperClassName="w-full opacity-0 will-change-transform pointer-events-auto"
+              className="p-5 flex flex-col gap-4"
+            >
+              <h3 className="text-lg sm:text-xl font-bold text-grey-lighter">
+                {t("hardSkills.methodologiesTitle")}
+              </h3>
+
+              {HARD_SKILLS_DATA.methodologies.map((category) => (
+                <div key={category.titleKey} className="flex flex-col gap-2">
+                  <p className="text-sm font-medium text-secondary-base">
+                    {t(category.titleKey)}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                    {category.items.map((itemKey) => (
+                      <span key={itemKey} className={PILL_CLASS}>
+                        {t(itemKey)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              <p className="text-xs sm:text-sm text-grey-base">
+                {t("hardSkills.andMore")}
+              </p>
+            </Card>
+
+            {/* Bloc 3 : Tags Google Skills (Bas droite, regroupés en un seul bloc) */}
+            <div
+              ref={googleSkillsBlockRef}
+              className="flex flex-col items-start gap-2.5 opacity-0 will-change-transform pointer-events-auto"
+            >
+              {HARD_SKILLS_DATA.certifications.map((certTitle) => (
+                <Card
+                  key={certTitle}
+                  className="px-3.5 py-2 flex items-center gap-2 rounded-[14px] before:rounded-[14px]"
+                >
+                  <Icon
+                    name="verified"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                    className="text-info-base text-[18px]! shrink-0"
+                  />
+                  <p className="text-xs sm:text-sm text-grey-lighter whitespace-nowrap">
+                    <span>{certTitle}</span>
+                    <span className="mx-1.5 text-grey-base">—</span>
+                    <span>
+                      {GOOGLE_LETTERS.map((letter, idx) => (
+                        <span key={idx} style={{ color: letter.color }}>
+                          {letter.char}
+                        </span>
+                      ))}{" "}
+                      <span className="text-grey-base">Skills</span>
+                    </span>
+                  </p>
+                </Card>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
     );
