@@ -19,6 +19,43 @@
   }
 }
 
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-item {
+  position: relative;
+}
+
+.skeleton-item::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background-color: var(--grey-dark);
+  background-image: linear-gradient(
+    90deg,
+    var(--grey-dark) 25%,
+    var(--grey-medium) 50%,
+    var(--grey-dark) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.8s ease-in-out infinite;
+  opacity: var(--skeleton, 1);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-item::after {
+    animation: none;
+  }
+}
+
 :root {
   --primary-lighter: #e6fbf2;
   --primary-light: #a8f1ce;

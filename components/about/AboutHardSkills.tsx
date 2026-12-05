@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Fragment,
+  CSSProperties,
   forwardRef,
   HTMLAttributes,
   useCallback,
@@ -149,6 +149,25 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
         )
           return;
 
+        const softwareSections = Array.from(
+          softwareBlock.querySelectorAll<HTMLElement>(
+            "[data-software-section]",
+          ),
+        );
+        const methodologySections = Array.from(
+          methodologiesBlock.querySelectorAll<HTMLElement>(
+            "[data-methodology-section]",
+          ),
+        );
+
+        gsap.set(
+          [...softwareSections.slice(1), ...methodologySections.slice(1)],
+          {
+            height: 0,
+            opacity: 0,
+          },
+        );
+
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: track,
@@ -160,24 +179,92 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
           },
         });
 
+        const addSkeletonReveal = (el: HTMLElement, duration = 0.85) => {
+          const proxy = { value: 1 };
+          el.style.setProperty("--skeleton", "1");
+          tl.fromTo(
+            proxy,
+            { value: 1 },
+            {
+              value: 0,
+              duration,
+              ease: "power1.inOut",
+              immediateRender: false,
+              onUpdate: () => {
+                el.style.setProperty("--skeleton", String(proxy.value));
+              },
+            },
+          );
+        };
+
+        // 1. Bloc 1 entre avec son titre et la première section en skeleton
         tl.fromTo(
           softwareBlock,
-          { x: -80, opacity: 0 },
-          { x: 0, opacity: 1, duration: 1, ease: "power2.out" },
-        )
-          .fromTo(
-            methodologiesBlock,
-            { x: 80, opacity: 0 },
-            { x: 0, opacity: 1, duration: 1, ease: "power2.out" },
-            "+=0.25",
-          )
-          .fromTo(
-            googleSkillsBlock,
-            { x: 80, opacity: 0 },
-            { x: 0, opacity: 1, duration: 1, ease: "power2.out" },
-            "+=0.25",
-          )
-          .to({}, { duration: 0.5 });
+          { x: -60, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.9, ease: "power2.out" },
+        );
+
+        // 2. Révélation de chaque section + expansion de la suivante en skeleton
+        softwareSections.forEach((section, index) => {
+          addSkeletonReveal(section);
+
+          const nextSection = softwareSections[index + 1];
+          if (nextSection) {
+            tl.fromTo(
+              nextSection,
+              { height: 0, opacity: 0 },
+              {
+                height: "auto",
+                opacity: 1,
+                duration: 0.85,
+                ease: "power2.out",
+                immediateRender: false,
+              },
+              "<",
+            );
+          }
+        });
+
+        // 3. Bloc 2 arrive pendant la révélation de la dernière section du Bloc 1
+        tl.fromTo(
+          methodologiesBlock,
+          { x: 60, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.9, ease: "power2.out" },
+          "<+=0.2",
+        );
+
+        // 4. Révélation séquentielle des sections du Bloc 2
+        methodologySections.forEach((section, index) => {
+          addSkeletonReveal(section);
+
+          const nextSection = methodologySections[index + 1];
+          if (nextSection) {
+            tl.fromTo(
+              nextSection,
+              { height: 0, opacity: 0 },
+              {
+                height: "auto",
+                opacity: 1,
+                duration: 0.85,
+                ease: "power2.out",
+                immediateRender: false,
+              },
+              "<",
+            );
+          }
+        });
+
+        // 5. Bloc 3 (Google Skills) arrive en skeleton pendant la dernière révélation
+        tl.fromTo(
+          googleSkillsBlock,
+          { x: 60, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.85, ease: "power2.out" },
+          "<+=0.2",
+        );
+
+        // 6. Révélation des tags Google Skills puis pause en fin de section
+        addSkeletonReveal(googleSkillsBlock, 0.8);
+        tl.to({}, { duration: 0.6 });
       },
       { scope: trackRef },
     );
@@ -186,7 +273,7 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
       <section
         ref={setSectionRef}
         className={twMerge(
-          "relative h-[300dvh] w-full z-20 pointer-events-none",
+          "relative h-[400dvh] w-full z-20 pointer-events-none",
           className,
         )}
         {...props}
@@ -215,52 +302,71 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
           <Card
             ref={softwareBlockRef}
             wrapperClassName="mt-4 md:mt-6 lg:mt-8 w-full max-w-[270px] lg:max-w-[290px] opacity-0 will-change-transform pointer-events-auto"
-            className="p-5 flex flex-col gap-4"
+            className="p-5 flex flex-col"
           >
-            <h3 className="text-lg sm:text-xl font-bold text-grey-lighter">
+            <h3 className="text-lg sm:text-xl font-bold text-grey-lighter mb-4">
               {t("hardSkills.softwareTitle")}
             </h3>
 
             {HARD_SKILLS_DATA.software.map((category, categoryIndex) => (
-              <Fragment key={category.titleKey}>
-                {categoryIndex > 0 && (
-                  <div className="h-px w-full bg-white/10" />
-                )}
-                <div className="flex flex-col gap-2">
-                  <p className="text-sm font-medium text-secondary-base">
-                    {t(category.titleKey)}
-                  </p>
-                  {category.items.map((item) => {
-                    const ItemIcon = item.icon;
-                    const label = item.labelKey ? t(item.labelKey) : item.name;
-                    const itemKey = item.labelKey ?? item.name;
+              <div
+                key={category.titleKey}
+                data-software-section
+                style={{ "--skeleton": 1 } as CSSProperties}
+                className={
+                  categoryIndex > 0
+                    ? "overflow-hidden h-0 opacity-0"
+                    : undefined
+                }
+              >
+                <div
+                  className={
+                    categoryIndex > 0
+                      ? "pt-4 flex flex-col gap-4"
+                      : "flex flex-col gap-2"
+                  }
+                >
+                  {categoryIndex > 0 && (
+                    <div className="h-px w-full bg-white/10" />
+                  )}
+                  <div className="flex flex-col gap-2">
+                    <p className="skeleton-item w-fit rounded-md text-sm font-medium text-secondary-base">
+                      {t(category.titleKey)}
+                    </p>
+                    {category.items.map((item) => {
+                      const ItemIcon = item.icon;
+                      const label = item.labelKey
+                        ? t(item.labelKey)
+                        : item.name;
+                      const itemKey = item.labelKey ?? item.name;
 
-                    return (
-                      <div
-                        key={itemKey}
-                        className="flex items-center justify-between gap-2 text-sm text-grey-lighter"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <ItemIcon
-                            aria-hidden="true"
-                            className="w-4 h-4 shrink-0 text-grey-lighter"
-                          />
-                          <span>{label}</span>
-                        </span>
-                        {item.badgeKey && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-secondary-black/80 border border-secondary-darker px-2.5 py-0.5 text-[11px] text-grey-lighter whitespace-nowrap">
-                            <Icon
-                              name="star"
-                              className="text-[13px]! text-secondary-light"
+                      return (
+                        <div
+                          key={itemKey}
+                          className="flex items-center justify-between gap-2 text-sm text-grey-lighter"
+                        >
+                          <span className="skeleton-item rounded-md flex items-center gap-2.5">
+                            <ItemIcon
+                              aria-hidden="true"
+                              className="w-4 h-4 shrink-0 text-grey-lighter"
                             />
-                            <span>{t(item.badgeKey)}</span>
+                            <span>{label}</span>
                           </span>
-                        )}
-                      </div>
-                    );
-                  })}
+                          {item.badgeKey && (
+                            <span className="skeleton-item inline-flex items-center gap-1 rounded-full bg-secondary-black/80 border border-secondary-darker px-2.5 py-0.5 text-[11px] text-grey-lighter whitespace-nowrap">
+                              <Icon
+                                name="star"
+                                className="text-[13px]! text-secondary-light"
+                              />
+                              <span>{t(item.badgeKey)}</span>
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              </Fragment>
+              </div>
             ))}
           </Card>
 
@@ -270,35 +376,62 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
             <Card
               ref={methodologiesBlockRef}
               wrapperClassName="w-full opacity-0 will-change-transform pointer-events-auto"
-              className="p-5 flex flex-col gap-4"
+              className="p-5 flex flex-col"
             >
-              <h3 className="text-lg sm:text-xl font-bold text-grey-lighter">
+              <h3 className="text-lg sm:text-xl font-bold text-grey-lighter mb-4">
                 {t("hardSkills.methodologiesTitle")}
               </h3>
 
-              {HARD_SKILLS_DATA.methodologies.map((category) => (
-                <div key={category.titleKey} className="flex flex-col gap-2">
-                  <p className="text-sm font-medium text-secondary-base">
-                    {t(category.titleKey)}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                    {category.items.map((itemKey) => (
-                      <span key={itemKey} className={PILL_CLASS}>
-                        {t(itemKey)}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
+              {HARD_SKILLS_DATA.methodologies.map((category, categoryIndex) => {
+                const isLast =
+                  categoryIndex === HARD_SKILLS_DATA.methodologies.length - 1;
 
-              <p className="text-xs sm:text-sm text-grey-base">
-                {t("hardSkills.andMore")}
-              </p>
+                return (
+                  <div
+                    key={category.titleKey}
+                    data-methodology-section
+                    style={{ "--skeleton": 1 } as CSSProperties}
+                    className={
+                      categoryIndex > 0
+                        ? "overflow-hidden h-0 opacity-0"
+                        : undefined
+                    }
+                  >
+                    <div
+                      className={
+                        categoryIndex > 0
+                          ? "pt-4 flex flex-col gap-2"
+                          : "flex flex-col gap-2"
+                      }
+                    >
+                      <p className="skeleton-item w-fit rounded-md text-sm font-medium text-secondary-base">
+                        {t(category.titleKey)}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                        {category.items.map((itemKey) => (
+                          <span
+                            key={itemKey}
+                            className={twMerge(PILL_CLASS, "skeleton-item")}
+                          >
+                            {t(itemKey)}
+                          </span>
+                        ))}
+                      </div>
+                      {isLast && (
+                        <p className="skeleton-item w-fit rounded-md mt-2 text-xs sm:text-sm text-grey-base">
+                          {t("hardSkills.andMore")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </Card>
 
             {/* Bloc 3 : Tags Google Skills (Bas droite, regroupés en un seul bloc) */}
             <div
               ref={googleSkillsBlockRef}
+              style={{ "--skeleton": 1 } as CSSProperties}
               className="flex flex-col items-start gap-2.5 opacity-0 will-change-transform pointer-events-auto"
             >
               {HARD_SKILLS_DATA.certifications.map((certTitle) => (
@@ -306,23 +439,25 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
                   key={certTitle}
                   className="px-3.5 py-2 flex items-center gap-2 rounded-[14px] before:rounded-[14px]"
                 >
-                  <Icon
-                    name="verified"
-                    style={{ fontVariationSettings: "'FILL' 1" }}
-                    className="text-info-base text-[18px]! shrink-0"
-                  />
-                  <p className="text-xs sm:text-sm text-grey-lighter whitespace-nowrap">
-                    <span>{certTitle}</span>
-                    <span className="mx-1.5 text-grey-base">—</span>
-                    <span>
-                      {GOOGLE_LETTERS.map((letter, idx) => (
-                        <span key={idx} style={{ color: letter.color }}>
-                          {letter.char}
-                        </span>
-                      ))}{" "}
-                      <span className="text-grey-base">Skills</span>
-                    </span>
-                  </p>
+                  <div className="skeleton-item rounded-md flex items-center gap-2">
+                    <Icon
+                      name="verified"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                      className="text-info-base text-[18px]! shrink-0"
+                    />
+                    <p className="text-xs sm:text-sm text-grey-lighter whitespace-nowrap">
+                      <span>{certTitle}</span>
+                      <span className="mx-1.5 text-grey-base">—</span>
+                      <span>
+                        {GOOGLE_LETTERS.map((letter, idx) => (
+                          <span key={idx} style={{ color: letter.color }}>
+                            {letter.char}
+                          </span>
+                        ))}{" "}
+                        <span className="text-grey-base">Skills</span>
+                      </span>
+                    </p>
+                  </div>
                 </Card>
               ))}
             </div>
