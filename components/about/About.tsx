@@ -84,7 +84,7 @@ export default function About() {
               : 0;
 
         athena3d.style.clipPath = `inset(${clipPct}% 0 0 0)`;
-        athenaReal.style.clipPath = `inset(0 0 ${100 - clipPct}% 0)`;
+        athenaReal.style.clipPath = `inset(0 -50% ${100 - clipPct}% -50%)`;
 
         const barOpacity =
           p <= 0.001 || p >= 0.999 ? 0 : Math.min(1, p / 0.04, (1 - p) / 0.04);
@@ -187,15 +187,15 @@ export default function About() {
             <div
               ref={athenaRealRef}
               className="absolute inset-0"
-              style={{ clipPath: "inset(0 0 100% 0)" }}
+              style={{ clipPath: "inset(0 -50% 100% -50%)" }}
             >
               <Image
                 src="/images/soft-skills/minutieuse.png"
                 alt={t("avatarAlt")}
                 fill
                 priority
-                sizes="(max-width: 768px) 320px, 500px"
-                className="object-contain object-bottom"
+                sizes="(max-width: 768px) 400px, 650px"
+                className="object-contain object-bottom origin-top scale-[1.35]"
               />
             </div>
             <div
