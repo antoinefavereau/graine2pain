@@ -65,6 +65,7 @@ const X_STOPS_MOBILE = [0, 34, 58, 76];
 const SCALE_STOPS = [1, 0.74, 0.61, 0.49];
 const Y_STOPS = [0, -2.5, -6.5, -10];
 const OPACITY_STOPS = [1, 0.72, 0.42, 0.22];
+const LABEL_OPACITY_STOPS = [1, 0.85, 0.65, 0.5];
 
 const SNAP_CONFIG = {
   delay: 0.22,
@@ -172,8 +173,17 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
 
             const label = labelRefs.current[i];
             if (label) {
+              const focus = Math.max(0, 1 - d);
+              const labelWeight = Math.round(400 + focus * 300);
+              const activeColorPct = (focus * 100).toFixed(1);
+              const labelBaseOpacity = sampleStops(LABEL_OPACITY_STOPS, d);
+              const labelOpacity =
+                i > 0 ? labelBaseOpacity * easedEntry : labelBaseOpacity;
+
               label.style.transform = `translate3d(calc(-50% + ${xPx}px), ${yPx}px, 0) scale(${scale})`;
-              label.style.opacity = String(itemOpacity);
+              label.style.opacity = String(labelOpacity);
+              label.style.fontWeight = String(labelWeight);
+              label.style.color = `color-mix(in srgb, var(--grey-lighter) ${activeColorPct}%, var(--grey-base))`;
               label.style.pointerEvents = canInteract ? "auto" : "none";
             }
           });
@@ -539,7 +549,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                 tabIndex={-1}
                 onClick={() => scrollToSkill(index)}
                 className={twMerge(
-                  "absolute top-[88dvh] left-1/2 z-[35] origin-top py-3 text-sm sm:text-base font-bold whitespace-nowrap will-change-transform select-none",
+                  "absolute top-[88dvh] left-1/2 z-[35] origin-top py-3 text-sm sm:text-base whitespace-nowrap will-change-transform select-none",
                   index === activeSkillIndex
                     ? "cursor-default"
                     : "cursor-pointer",
