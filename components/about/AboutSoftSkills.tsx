@@ -188,85 +188,79 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
           onProgressRef.current?.(active);
         };
 
-        applyCarousel();
-
         // Entrée progressive des voisins + labels lors de la transition Hard Skills -> Soft Skills
-        gsap.fromTo(
-          entryProxy,
-          { progress: 0 },
-          {
-            progress: 1,
-            ease: "none",
-            immediateRender: false,
-            onUpdate: applyCarousel,
-            scrollTrigger: {
-              trigger: track,
-              scroller: document.body,
-              start: "top bottom",
-              end: "top top",
-              scrub: 1,
-              invalidateOnRefresh: true,
-              onRefresh: applyCarousel,
-            },
+        const entryST = ScrollTrigger.create({
+          trigger: track,
+          scroller: document.body,
+          start: "top bottom",
+          end: "top top",
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            entryProxy.progress = self.progress;
+            applyCarousel();
           },
-        );
+          onRefresh: (self) => {
+            entryProxy.progress = self.progress;
+            applyCarousel();
+          },
+        });
 
         // Défilement du carrousel tout au long de la section Soft Skills sticky avec magnétisme directionnel
         const maxIndex = SOFT_SKILLS_DATA.length - 1;
 
-        gsap.fromTo(
-          carouselProxy,
-          { active: 0 },
-          {
-            active: maxIndex,
-            ease: "none",
-            immediateRender: false,
-            onUpdate: applyCarousel,
-            scrollTrigger: {
-              trigger: track,
-              scroller: document.body,
-              start: "top top",
-              end: "bottom bottom",
-              scrub: 0.6,
-              invalidateOnRefresh: true,
-              onRefresh: applyCarousel,
-              snap: {
-                directional: false,
-                inertia: false,
-                delay: SNAP_CONFIG.delay,
-                duration: {
-                  min: SNAP_CONFIG.minDuration,
-                  max: SNAP_CONFIG.maxDuration,
-                },
-                ease: "power2.out",
-                snapTo: (value, self) => {
-                  const clamped = gsap.utils.clamp(0, 1, value);
-                  const floatIndex = clamped * maxIndex;
-                  const baseIndex = Math.floor(floatIndex);
-                  const frac = floatIndex - baseIndex;
-                  const direction = self?.direction ?? 0;
+        const carouselST = ScrollTrigger.create({
+          trigger: track,
+          scroller: document.body,
+          start: "top top",
+          end: "bottom bottom",
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            carouselProxy.active = self.progress * maxIndex;
+            applyCarousel();
+          },
+          onRefresh: (self) => {
+            carouselProxy.active = self.progress * maxIndex;
+            applyCarousel();
+          },
+          snap: {
+            directional: false,
+            inertia: false,
+            delay: SNAP_CONFIG.delay,
+            duration: {
+              min: SNAP_CONFIG.minDuration,
+              max: SNAP_CONFIG.maxDuration,
+            },
+            ease: "power2.out",
+            snapTo: (value, self) => {
+              const clamped = gsap.utils.clamp(0, 1, value);
+              const floatIndex = clamped * maxIndex;
+              const baseIndex = Math.floor(floatIndex);
+              const frac = floatIndex - baseIndex;
+              const direction = self?.direction ?? 0;
 
-                  let targetIndex: number;
-                  if (direction > 0) {
-                    targetIndex =
-                      frac > SNAP_CONFIG.forwardThreshold
-                        ? baseIndex + 1
-                        : baseIndex;
-                  } else if (direction < 0) {
-                    targetIndex =
-                      frac < SNAP_CONFIG.backwardThreshold
-                        ? baseIndex
-                        : baseIndex + 1;
-                  } else {
-                    targetIndex = Math.round(floatIndex);
-                  }
+              let targetIndex: number;
+              if (direction > 0) {
+                targetIndex =
+                  frac > SNAP_CONFIG.forwardThreshold
+                    ? baseIndex + 1
+                    : baseIndex;
+              } else if (direction < 0) {
+                targetIndex =
+                  frac < SNAP_CONFIG.backwardThreshold
+                    ? baseIndex
+                    : baseIndex + 1;
+              } else {
+                targetIndex = Math.round(floatIndex);
+              }
 
-                  return gsap.utils.clamp(0, maxIndex, targetIndex) / maxIndex;
-                },
-              },
+              return gsap.utils.clamp(0, maxIndex, targetIndex) / maxIndex;
             },
           },
-        );
+        });
+
+        entryProxy.progress = entryST.progress;
+        carouselProxy.active = carouselST.progress * maxIndex;
+        applyCarousel();
 
         window.addEventListener("resize", applyCarousel);
         return () => {

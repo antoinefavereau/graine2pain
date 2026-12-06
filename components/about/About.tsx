@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
@@ -31,13 +31,6 @@ export default function About() {
   const section2Ref = useRef<HTMLDivElement>(null);
   const section3Ref = useRef<HTMLDivElement>(null);
   const firstSoftSkillImgRef = useRef<HTMLDivElement>(null);
-  const carouselActiveRef = useRef(0);
-  const syncHandoffRef = useRef<() => void>(() => {});
-
-  const handleCarouselProgress = useCallback((activeIndex: number) => {
-    carouselActiveRef.current = activeIndex;
-    syncHandoffRef.current();
-  }, []);
 
   useGSAP(
     () => {
@@ -66,16 +59,10 @@ export default function About() {
         return;
 
       // Position de départ dans le Hero (décalée sur la droite)
-      const getInitialX = () => {
-        if (window.innerWidth >= 1024) return "24.5vw";
-        return "22vw";
+      const getInitialXVw = () => {
+        if (window.innerWidth >= 1024) return 24.5;
+        return 22;
       };
-
-      gsap.set(athenaWrapper, {
-        x: getInitialX,
-        opacity: 1,
-        force3D: true,
-      });
 
       // Effet de scan laser sur toute la durée de la Section 2 (Hard Skills)
       const scanProxy = { progress: 0 };
@@ -142,8 +129,7 @@ export default function About() {
       const stage = { heroToHard: 0, hardToSoft: 0 };
 
       const syncHandoff = () => {
-        const handedOff =
-          stage.hardToSoft >= 0.995 || carouselActiveRef.current > 0.005;
+        const handedOff = stage.hardToSoft >= 0.9995;
         athenaWrapper.style.visibility = handedOff ? "hidden" : "visible";
         if (firstSoftSkillImgRef.current) {
           firstSoftSkillImgRef.current.style.visibility = handedOff
@@ -152,12 +138,11 @@ export default function About() {
         }
       };
 
-      syncHandoffRef.current = syncHandoff;
-
       const applyAthenaTransform = () => {
         const p1 = stage.heroToHard;
         const p2 = stage.hardToSoft;
 
+        const xVw = gsap.utils.interpolate(getInitialXVw(), 0, p1);
         const scale = gsap.utils.interpolate(
           gsap.utils.interpolate(1, 3.2, p1),
           1,
@@ -172,6 +157,11 @@ export default function About() {
           (gsap.utils.interpolate(0, -4, p2) / 100) * window.innerHeight;
         const realScale = gsap.utils.interpolate(1.35, 1, p2);
 
+        gsap.set(athenaWrapper, {
+          x: `${xVw}vw`,
+          opacity: 1,
+          force3D: true,
+        });
         gsap.set(athena, {
           scale,
           height: `${heightDvh}dvh`,
@@ -187,87 +177,59 @@ export default function About() {
         syncHandoff();
       };
 
+      // Transitions synchronisées 1:1 avec Lenis (zéro inertie GSAP pour éviter toute désync avec sticky)
+      const heroToHardST = ScrollTrigger.create({
+        trigger: section2,
+        scroller: document.body,
+        start: "top bottom",
+        end: "top top",
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          stage.heroToHard = self.progress;
+          applyAthenaTransform();
+        },
+        onRefresh: (self) => {
+          stage.heroToHard = self.progress;
+          applyAthenaTransform();
+        },
+      });
+
+      const hardToSoftST = ScrollTrigger.create({
+        trigger: section3,
+        scroller: document.body,
+        start: "top bottom",
+        end: "top top",
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          stage.hardToSoft = self.progress;
+          applyAthenaTransform();
+        },
+        onRefresh: (self) => {
+          stage.hardToSoft = self.progress;
+          applyAthenaTransform();
+        },
+      });
+
+      const scanST = ScrollTrigger.create({
+        trigger: section2,
+        scroller: document.body,
+        start: "top top",
+        end: "bottom bottom",
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          scanProxy.progress = self.progress;
+          applyScan();
+        },
+        onRefresh: (self) => {
+          scanProxy.progress = self.progress;
+          applyScan();
+        },
+      });
+
+      stage.heroToHard = heroToHardST.progress;
+      stage.hardToSoft = hardToSoftST.progress;
+      scanProxy.progress = scanST.progress;
       applyAthenaTransform();
-
-      // Scrub progressif au scroll entre Section 1 (Hero) et Section 2 (Hard Skills)
-      gsap.fromTo(
-        athenaWrapper,
-        { x: getInitialX },
-        {
-          x: 0, // Se déplace au centre horizontal
-          ease: "none",
-          immediateRender: false,
-          scrollTrigger: {
-            trigger: section2,
-            scroller: document.body,
-            start: "top bottom",
-            end: "top top",
-            scrub: 1,
-            invalidateOnRefresh: true,
-          },
-        },
-      );
-
-      gsap.fromTo(
-        stage,
-        { heroToHard: 0 },
-        {
-          heroToHard: 1,
-          ease: "none",
-          immediateRender: false,
-          onUpdate: applyAthenaTransform,
-          scrollTrigger: {
-            trigger: section2,
-            scroller: document.body,
-            start: "top bottom",
-            end: "top top",
-            scrub: 1,
-            invalidateOnRefresh: true,
-            onRefresh: applyAthenaTransform,
-          },
-        },
-      );
-
-      // Scrub progressif au scroll entre Section 2 (Hard Skills) et Section 3 (Soft Skills)
-      gsap.fromTo(
-        stage,
-        { hardToSoft: 0 },
-        {
-          hardToSoft: 1,
-          ease: "none",
-          immediateRender: false,
-          onUpdate: applyAthenaTransform,
-          scrollTrigger: {
-            trigger: section3,
-            scroller: document.body,
-            start: "top bottom",
-            end: "top top",
-            scrub: 1,
-            invalidateOnRefresh: true,
-            onRefresh: applyAthenaTransform,
-          },
-        },
-      );
-
-      gsap.fromTo(
-        scanProxy,
-        { progress: 0 },
-        {
-          progress: 1,
-          ease: "none",
-          immediateRender: false,
-          onUpdate: applyScan,
-          scrollTrigger: {
-            trigger: section2,
-            scroller: document.body,
-            start: "top top",
-            end: "bottom bottom",
-            scrub: 1,
-            invalidateOnRefresh: true,
-            onRefresh: applyScan,
-          },
-        },
-      );
 
       return () => {
         if (idleTimer) clearTimeout(idleTimer);
@@ -399,7 +361,6 @@ export default function About() {
         <AboutSoftSkills
           ref={section3Ref}
           firstItemImageRef={firstSoftSkillImgRef}
-          onCarouselProgress={handleCarouselProgress}
         />
       </div>
     </div>
