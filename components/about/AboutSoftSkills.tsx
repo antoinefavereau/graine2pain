@@ -100,6 +100,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
     const cursorTargetRef = useRef<HTMLDivElement>(null);
     const cursorIdleRef = useRef<HTMLDivElement>(null);
     const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
+    const labelRefs = useRef<(HTMLButtonElement | null)[]>([]);
     const onProgressRef = useRef(onCarouselProgress);
     onProgressRef.current = onCarouselProgress;
 
@@ -168,6 +169,13 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
             item.style.zIndex = String(Math.round(30 - d * 5));
             item.style.opacity = String(itemOpacity);
             item.style.pointerEvents = canInteract ? "auto" : "none";
+
+            const label = labelRefs.current[i];
+            if (label) {
+              label.style.transform = `translate3d(calc(-50% + ${xPx}px), ${yPx}px, 0) scale(${scale})`;
+              label.style.opacity = String(itemOpacity);
+              label.style.pointerEvents = canInteract ? "auto" : "none";
+            }
           });
 
           const bubble = bubbleRef.current;
@@ -457,6 +465,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                 }}
                 role="button"
                 tabIndex={hasEntered ? 0 : -1}
+                aria-label={t(skill.titleKey)}
                 aria-current={index === activeSkillIndex ? "true" : undefined}
                 onClick={() => scrollToSkill(index)}
                 onKeyDown={(e) => {
@@ -500,15 +509,44 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                     className="object-contain object-bottom"
                   />
                 </div>
+              </div>
+            ))}
 
-                {/* Label sous les pieds */}
-                <Card
-                  wrapperClassName="absolute top-full left-1/2 -translate-x-1/2"
-                  className="p-3 text-sm sm:text-base font-bold bg-grey-darker rounded-full before:rounded-full"
+            {/* Card pill fixe sous le soft skill actif */}
+            <Card
+              wrapperClassName="absolute top-[88dvh] left-1/2 -translate-x-1/2 z-[32] pointer-events-none"
+              className="grid px-5 py-3 text-sm sm:text-base font-bold bg-grey-darker rounded-full before:rounded-full"
+              aria-hidden="true"
+            >
+              {SOFT_SKILLS_DATA.map((skill) => (
+                <span
+                  key={skill.id}
+                  className="col-start-1 row-start-1 invisible whitespace-nowrap"
                 >
                   {t(skill.titleKey)}
-                </Card>
-              </div>
+                </span>
+              ))}
+            </Card>
+
+            {/* Textes des soft skills qui défilent pour venir se caler dans la Card fixe */}
+            {SOFT_SKILLS_DATA.map((skill, index) => (
+              <button
+                key={skill.id}
+                ref={(el) => {
+                  labelRefs.current[index] = el;
+                }}
+                type="button"
+                tabIndex={-1}
+                onClick={() => scrollToSkill(index)}
+                className={twMerge(
+                  "absolute top-[88dvh] left-1/2 z-[35] origin-top py-3 text-sm sm:text-base font-bold whitespace-nowrap will-change-transform select-none",
+                  index === activeSkillIndex
+                    ? "cursor-default"
+                    : "cursor-pointer",
+                )}
+              >
+                {t(skill.titleKey)}
+              </button>
             ))}
 
             {/* Bulle commentaire Figma violette fixe (réécrite à chaque soft skill) */}
