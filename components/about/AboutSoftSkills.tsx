@@ -142,7 +142,8 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
   ) {
     const t = useTranslations("About");
     const trackRef = useRef<HTMLDivElement>(null);
-    const stageRef = useRef<HTMLDivElement>(null);
+    const stageBackRef = useRef<HTMLDivElement>(null);
+    const stageFrontRef = useRef<HTMLDivElement>(null);
     const bubbleRef = useRef<HTMLDivElement>(null);
     const cursorTargetRef = useRef<HTMLDivElement>(null);
     const cursorIdleRef = useRef<HTMLDivElement>(null);
@@ -196,9 +197,12 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
           const vh = window.innerHeight;
           const xStops = vw < 768 ? X_STOPS_MOBILE : X_STOPS_DESKTOP;
 
-          const stage = stageRef.current;
-          if (stage) {
-            stage.style.transform = `translate3d(0, ${(entry - easedEntry) * vh}px, 0)`;
+          const stageTransform = `translate3d(0, ${(entry - easedEntry) * vh}px, 0)`;
+          if (stageBackRef.current) {
+            stageBackRef.current.style.transform = stageTransform;
+          }
+          if (stageFrontRef.current) {
+            stageFrontRef.current.style.transform = stageTransform;
           }
 
           const canInteract = entry > 0.3;
@@ -563,189 +567,200 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
       <section
         ref={setSectionRef}
         className={twMerge(
-          "relative h-[500dvh] w-full z-20 pointer-events-none",
+          "relative h-[500dvh] w-full pointer-events-none",
           className,
         )}
         {...props}
       >
-        <div className="sticky top-0 h-dvh w-full overflow-x-clip">
-          <div
-            ref={stageRef}
-            className="relative h-full w-full will-change-transform"
-          >
-            {SOFT_SKILLS_DATA.map((skill, index) => (
-              <div
-                key={skill.id}
-                ref={(el) => {
-                  itemRefs.current[index] = el;
-                }}
-                role="button"
-                tabIndex={hasEntered ? 0 : -1}
-                aria-label={t(skill.titleKey)}
-                aria-current={index === activeSkillIndex ? "true" : undefined}
-                onClick={() => scrollToSkill(index)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    scrollToSkill(index);
-                  }
-                }}
-                className={twMerge(
-                  "absolute bottom-[19dvh] left-1/2 origin-bottom will-change-transform select-none",
-                  index === activeSkillIndex
-                    ? "cursor-default"
-                    : "cursor-pointer",
-                )}
-              >
-                {/* Halo violet sous les pieds */}
-                <svg
-                  width="140"
-                  height="61"
-                  viewBox="0 0 140 61"
-                  className="absolute bottom-[-5%] left-1/2 -translate-x-1/2 w-3/4 h-auto -z-10 opacity-50 blur-sm"
-                >
-                  <path
-                    d="M67.1084 10.005C79.3735 10.1571 87.3127 14.4363 96.9971 17.3512C109.157 21.0114 128.563 22.9748 129.921 28.9112C131.289 34.8956 114.618 38.8171 102.797 42.7145C92.2735 46.1841 80.7597 48.7673 67.1084 49.6201C50.1379 50.6803 29.7605 52.7587 17.67 48.0324C5.5902 43.3102 10.5052 35.4042 14.1329 28.9112C16.9306 23.9038 25.5051 20.0596 35.2397 16.5854C44.4398 13.302 54.5964 9.84989 67.1084 10.005Z"
-                    fill="var(--secondary-base)"
-                  />
-                </svg>
-
-                {/* Silhouette pleine hauteur */}
-                <div
-                  ref={index === 0 ? firstItemImageRef : undefined}
-                  style={index === 0 ? { visibility: "hidden" } : undefined}
-                  className="relative w-[27dvh] h-[60dvh]"
-                >
-                  <Image
-                    src={skill.image}
-                    alt={t(skill.titleKey)}
-                    fill
-                    priority={index === 0}
-                    sizes="(max-width: 768px) 240px, 340px"
-                    className="object-contain object-bottom"
-                  />
-                </div>
-              </div>
-            ))}
-
-            {/* Card pill fixe sous le soft skill actif */}
-            <Card
-              wrapperClassName="absolute top-[81dvh] left-1/2 -translate-x-1/2 z-[32] pointer-events-none"
-              className="grid px-5 py-3 text-sm sm:text-base font-bold bg-grey-darker rounded-full before:rounded-full"
-              aria-hidden="true"
+        <div className="absolute inset-0 z-5">
+          <div className="sticky top-0 h-dvh w-full overflow-x-clip">
+            <div
+              ref={stageBackRef}
+              className="relative h-full w-full will-change-transform"
             >
-              {SOFT_SKILLS_DATA.map((skill) => (
-                <span
+              {SOFT_SKILLS_DATA.map((skill, index) => (
+                <div
                   key={skill.id}
-                  className="col-start-1 row-start-1 invisible whitespace-nowrap"
+                  ref={(el) => {
+                    itemRefs.current[index] = el;
+                  }}
+                  role="button"
+                  tabIndex={hasEntered ? 0 : -1}
+                  aria-label={t(skill.titleKey)}
+                  aria-current={index === activeSkillIndex ? "true" : undefined}
+                  onClick={() => scrollToSkill(index)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      scrollToSkill(index);
+                    }
+                  }}
+                  className={twMerge(
+                    "absolute bottom-[19dvh] left-1/2 origin-bottom will-change-transform select-none",
+                    index === activeSkillIndex
+                      ? "cursor-default"
+                      : "cursor-pointer",
+                  )}
+                >
+                  {/* Halo violet sous les pieds */}
+                  <svg
+                    width="140"
+                    height="61"
+                    viewBox="0 0 140 61"
+                    className="absolute bottom-[-5%] left-1/2 -translate-x-1/2 w-3/4 h-auto -z-10 opacity-50 blur-sm"
+                  >
+                    <path
+                      d="M67.1084 10.005C79.3735 10.1571 87.3127 14.4363 96.9971 17.3512C109.157 21.0114 128.563 22.9748 129.921 28.9112C131.289 34.8956 114.618 38.8171 102.797 42.7145C92.2735 46.1841 80.7597 48.7673 67.1084 49.6201C50.1379 50.6803 29.7605 52.7587 17.67 48.0324C5.5902 43.3102 10.5052 35.4042 14.1329 28.9112C16.9306 23.9038 25.5051 20.0596 35.2397 16.5854C44.4398 13.302 54.5964 9.84989 67.1084 10.005Z"
+                      fill="var(--secondary-base)"
+                    />
+                  </svg>
+
+                  {/* Silhouette pleine hauteur */}
+                  <div
+                    ref={index === 0 ? firstItemImageRef : undefined}
+                    style={index === 0 ? { visibility: "hidden" } : undefined}
+                    className="relative w-[27dvh] h-[60dvh]"
+                  >
+                    <Image
+                      src={skill.image}
+                      alt={t(skill.titleKey)}
+                      fill
+                      priority={index === 0}
+                      sizes="(max-width: 768px) 240px, 340px"
+                      className="object-contain object-bottom"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="absolute inset-0 z-15">
+          <div className="sticky top-0 h-dvh w-full overflow-x-clip">
+            <div
+              ref={stageFrontRef}
+              className="relative h-full w-full will-change-transform"
+            >
+              {/* Card pill fixe sous le soft skill actif */}
+              <Card
+                wrapperClassName="absolute top-[81dvh] left-1/2 -translate-x-1/2 z-[32] pointer-events-none"
+                className="grid px-5 py-3 text-sm sm:text-base font-bold bg-grey-darker rounded-full before:rounded-full"
+                aria-hidden="true"
+              >
+                {SOFT_SKILLS_DATA.map((skill) => (
+                  <span
+                    key={skill.id}
+                    className="col-start-1 row-start-1 invisible whitespace-nowrap"
+                  >
+                    {t(skill.titleKey)}
+                  </span>
+                ))}
+              </Card>
+
+              {/* Textes des soft skills qui défilent pour venir se caler dans la Card fixe */}
+              {SOFT_SKILLS_DATA.map((skill, index) => (
+                <button
+                  key={skill.id}
+                  ref={(el) => {
+                    labelRefs.current[index] = el;
+                  }}
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => scrollToSkill(index)}
+                  className={twMerge(
+                    "absolute top-[81dvh] left-1/2 z-35 origin-top py-3 text-sm sm:text-base whitespace-nowrap will-change-transform select-none",
+                    index === activeSkillIndex
+                      ? "cursor-default"
+                      : "cursor-pointer",
+                  )}
                 >
                   {t(skill.titleKey)}
-                </span>
+                </button>
               ))}
-            </Card>
 
-            {/* Textes des soft skills qui défilent pour venir se caler dans la Card fixe */}
-            {SOFT_SKILLS_DATA.map((skill, index) => (
-              <button
-                key={skill.id}
-                ref={(el) => {
-                  labelRefs.current[index] = el;
-                }}
-                type="button"
-                tabIndex={-1}
-                onClick={() => scrollToSkill(index)}
-                className={twMerge(
-                  "absolute top-[81dvh] left-1/2 z-35 origin-top py-3 text-sm sm:text-base whitespace-nowrap will-change-transform select-none",
-                  index === activeSkillIndex
-                    ? "cursor-default"
-                    : "cursor-pointer",
-                )}
-              >
-                {t(skill.titleKey)}
-              </button>
-            ))}
-
-            {/* Bulle commentaire Figma violette fixe (réécrite à chaque soft skill) */}
-            <div
-              ref={bubbleRef}
-              className="absolute bottom-[26dvh] sm:bottom-auto sm:top-[44dvh] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-[calc(50%+5dvh)] z-40 w-[230px] sm:w-[260px] opacity-0 pointer-events-none will-change-transform"
-            >
+              {/* Bulle commentaire Figma violette fixe (réécrite à chaque soft skill) */}
               <div
-                ref={cursorTargetRef}
-                className="will-change-transform origin-top-left"
+                ref={bubbleRef}
+                className="absolute bottom-[26dvh] sm:bottom-auto sm:top-[44dvh] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-[calc(50%+5dvh)] z-40 w-[230px] sm:w-[260px] opacity-0 pointer-events-none will-change-transform"
               >
-                <div ref={cursorIdleRef} className="will-change-transform">
-                  <Cursor color="secondary">
-                    <ScrollTypewriter
-                      as="p"
-                      mode="change"
-                      active={hasEntered}
-                      changeKey={activeSkill.id}
-                      charsPerSecond={130}
-                      eraseCharsPerSecond={280}
-                      className="min-h-[1.4em]"
+                <div
+                  ref={cursorTargetRef}
+                  className="will-change-transform origin-top-left"
+                >
+                  <div ref={cursorIdleRef} className="will-change-transform">
+                    <Cursor color="secondary">
+                      <ScrollTypewriter
+                        as="p"
+                        mode="change"
+                        active={hasEntered}
+                        changeKey={activeSkill.id}
+                        charsPerSecond={130}
+                        eraseCharsPerSecond={280}
+                        className="min-h-[1.4em]"
+                      >
+                        {t.rich(activeSkill.descriptionKey, {
+                          bold: (chunks) => (
+                            <strong className="font-bold">{chunks}</strong>
+                          ),
+                        })}
+                      </ScrollTypewriter>
+                    </Cursor>
+                  </div>
+                </div>
+              </div>
+
+              {/* Jauge MBTI en bas de section */}
+              <div
+                ref={mbtiRef}
+                className="absolute bottom-[3dvh] left-1/2 -translate-x-1/2 z-35 w-[min(90vw,560px)] opacity-0 pointer-events-none"
+              >
+                <div className="flex items-baseline justify-between mb-2 text-xs sm:text-sm">
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-bold text-grey-lighter">
+                      {t(activeSkill.mbti.leftKey)}
+                    </span>
+                    <span
+                      ref={mbtiPercentRef}
+                      className="text-grey-base tabular-nums"
                     >
-                      {t.rich(activeSkill.descriptionKey, {
-                        bold: (chunks) => (
-                          <strong className="font-bold">{chunks}</strong>
-                        ),
-                      })}
-                    </ScrollTypewriter>
-                  </Cursor>
-                </div>
-              </div>
-            </div>
-
-            {/* Jauge MBTI en bas de section */}
-            <div
-              ref={mbtiRef}
-              className="absolute bottom-[3dvh] left-1/2 -translate-x-1/2 z-35 w-[min(90vw,560px)] opacity-0 pointer-events-none"
-            >
-              <div className="flex items-baseline justify-between mb-2 text-xs sm:text-sm">
-                <div className="flex items-baseline gap-2">
+                      {INITIAL_MBTI_PERCENT}%
+                    </span>
+                  </div>
                   <span className="font-bold text-grey-lighter">
-                    {t(activeSkill.mbti.leftKey)}
-                  </span>
-                  <span
-                    ref={mbtiPercentRef}
-                    className="text-grey-base tabular-nums"
-                  >
-                    {INITIAL_MBTI_PERCENT}%
+                    {t(activeSkill.mbti.rightKey)}
                   </span>
                 </div>
-                <span className="font-bold text-grey-lighter">
-                  {t(activeSkill.mbti.rightKey)}
-                </span>
-              </div>
 
-              <div className="relative h-2.5 sm:h-3 w-full rounded-full bg-secondary-darker/80">
-                <div
-                  ref={mbtiFillRef}
-                  className="h-full w-full rounded-full bg-linear-to-r from-secondary-base to-secondary-light/85 origin-left will-change-transform"
-                  style={INITIAL_MBTI_FILL_STYLE}
-                />
-                <div
-                  ref={mbtiThumbRef}
-                  className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 sm:w-4 h-5 rounded-md bg-secondary-base border-2 border-grey-lighter shadow-[0_0_10px_rgba(155,107,255,0.45)]"
-                  style={INITIAL_MBTI_THUMB_STYLE}
-                />
-              </div>
-
-              <div className="mt-2 flex items-center gap-1.5 text-xs text-grey-base">
-                <span>{t("softSkills.mbtiSource")}</span>
-                <div className="relative group/mbti inline-flex items-center">
-                  <button
-                    type="button"
-                    aria-label={t("softSkills.mbtiTooltip")}
-                    className="inline-flex items-center justify-center text-grey-base hover:text-grey-lighter focus-visible:text-grey-lighter transition-colors cursor-help"
-                  >
-                    <Icon name="help" />
-                  </button>
+                <div className="relative h-2.5 sm:h-3 w-full rounded-full bg-secondary-darker/80">
                   <div
-                    role="tooltip"
-                    className="pointer-events-none opacity-0 group-hover/mbti:opacity-100 group-focus-within/mbti:opacity-100 transition-opacity duration-200 absolute bottom-full left-0 sm:left-1/2 sm:-translate-x-1/2 mb-2 w-60 rounded-xl bg-grey-darker border border-grey-dark px-3 py-2 text-[11px] leading-snug text-grey-light shadow-xl"
-                  >
-                    {t("softSkills.mbtiTooltip")}
+                    ref={mbtiFillRef}
+                    className="h-full w-full rounded-full bg-linear-to-r from-secondary-base to-secondary-light/85 origin-left will-change-transform"
+                    style={INITIAL_MBTI_FILL_STYLE}
+                  />
+                  <div
+                    ref={mbtiThumbRef}
+                    className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 sm:w-4 h-5 rounded-md bg-secondary-base border-2 border-grey-lighter shadow-[0_0_10px_rgba(155,107,255,0.45)]"
+                    style={INITIAL_MBTI_THUMB_STYLE}
+                  />
+                </div>
+
+                <div className="mt-2 flex items-center gap-1.5 text-xs text-grey-base">
+                  <span>{t("softSkills.mbtiSource")}</span>
+                  <div className="relative group/mbti inline-flex items-center">
+                    <button
+                      type="button"
+                      aria-label={t("softSkills.mbtiTooltip")}
+                      className="inline-flex items-center justify-center text-grey-base hover:text-grey-lighter focus-visible:text-grey-lighter transition-colors cursor-help"
+                    >
+                      <Icon name="help" />
+                    </button>
+                    <div
+                      role="tooltip"
+                      className="pointer-events-none opacity-0 group-hover/mbti:opacity-100 group-focus-within/mbti:opacity-100 transition-opacity duration-200 absolute bottom-full left-0 sm:left-1/2 sm:-translate-x-1/2 mb-2 w-60 rounded-xl bg-grey-darker border border-grey-dark px-3 py-2 text-[11px] leading-snug text-grey-light shadow-xl"
+                    >
+                      {t("softSkills.mbtiTooltip")}
+                    </div>
                   </div>
                 </div>
               </div>
