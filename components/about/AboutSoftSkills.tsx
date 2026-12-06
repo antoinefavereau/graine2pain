@@ -108,6 +108,8 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
     const hasEnteredRef = useRef(false);
     const hasInitializedCursorRef = useRef(false);
     const glideTlRef = useRef<gsap.core.Timeline | null>(null);
+    const carouselSTRef = useRef<ScrollTrigger | null>(null);
+    const scrollTweenRef = useRef<gsap.core.Tween | null>(null);
 
     const setSectionRef = useCallback(
       (node: HTMLDivElement | null) => {
@@ -137,6 +139,8 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
           const vh = window.innerHeight;
           const xStops = vw < 768 ? X_STOPS_MOBILE : X_STOPS_DESKTOP;
 
+          const canInteract = entry > 0.3;
+
           items.forEach((item, i) => {
             const offset = i - active;
             const d = Math.abs(offset);
@@ -156,6 +160,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
             item.style.transform = `translate3d(calc(-50% + ${xPx}px), ${yPx}px, 0) scale(${scale})`;
             item.style.zIndex = String(Math.round(30 - d * 5));
             item.style.opacity = String(itemOpacity);
+            item.style.pointerEvents = canInteract ? "auto" : "none";
           });
 
           const bubble = bubbleRef.current;
@@ -167,7 +172,6 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
             const entryScale = 0.92 + easedEntry * 0.08;
             bubble.style.opacity = String(Math.min(1, entry * 1.4));
             bubble.style.transform = `translate3d(${entryX}px, ${entryY}px, 0) scale(${entryScale})`;
-            bubble.style.pointerEvents = entry > 0.3 ? "auto" : "none";
           }
 
           if (entry > 0.25 && !hasEnteredRef.current) {
@@ -258,6 +262,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
           },
         });
 
+        carouselSTRef.current = carouselST;
         entryProxy.progress = entryST.progress;
         carouselProxy.active = carouselST.progress * maxIndex;
         applyCarousel();
@@ -265,6 +270,8 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
         window.addEventListener("resize", applyCarousel);
         return () => {
           window.removeEventListener("resize", applyCarousel);
+          carouselSTRef.current = null;
+          scrollTweenRef.current?.kill();
         };
       },
       { scope: trackRef },
@@ -355,6 +362,70 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
       };
     }, [hasEntered]);
 
+    // Interrompre le scroll programmé si l'utilisateur reprend la main manuellement
+    useEffect(() => {
+      const cancelProgrammaticScroll = () => {
+        scrollTweenRef.current?.kill();
+      };
+
+      window.addEventListener("wheel", cancelProgrammaticScroll, {
+        passive: true,
+      });
+      window.addEventListener("touchstart", cancelProgrammaticScroll, {
+        passive: true,
+      });
+
+      return () => {
+        window.removeEventListener("wheel", cancelProgrammaticScroll);
+        window.removeEventListener("touchstart", cancelProgrammaticScroll);
+        scrollTweenRef.current?.kill();
+      };
+    }, []);
+
+    const scrollToSkill = useCallback((index: number) => {
+      const st = carouselSTRef.current;
+      if (!st) return;
+
+      const maxIndex = SOFT_SKILLS_DATA.length - 1;
+      const rawTarget = st.start + (index / maxIndex) * (st.end - st.start);
+      const targetScroll =
+        index === 0
+          ? Math.ceil(rawTarget)
+          : index === maxIndex
+            ? Math.floor(rawTarget)
+            : Math.round(rawTarget);
+
+      const currentScroll = st.scroll();
+      if (Math.abs(targetScroll - currentScroll) < 2) return;
+
+      scrollTweenRef.current?.kill();
+
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        st.scroll(targetScroll);
+        return;
+      }
+
+      const stepDistance = Math.abs(index - activeSkillIndexRef.current);
+      const duration = Math.min(
+        1.05,
+        Math.max(0.55, 0.45 + stepDistance * 0.2),
+      );
+      const proxy = { y: currentScroll };
+
+      scrollTweenRef.current = gsap.to(proxy, {
+        y: targetScroll,
+        duration,
+        ease: "power2.inOut",
+        onUpdate: () => {
+          st.scroll(proxy.y);
+        },
+        onComplete: () => {
+          st.scroll(targetScroll);
+          scrollTweenRef.current = null;
+        },
+      });
+    }, []);
+
     const activeSkill =
       SOFT_SKILLS_DATA[activeSkillIndex] ?? SOFT_SKILLS_DATA[0];
 
@@ -374,7 +445,22 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
               ref={(el) => {
                 itemRefs.current[index] = el;
               }}
-              className="absolute bottom-[12dvh] left-1/2 origin-bottom will-change-transform"
+              role="button"
+              tabIndex={hasEntered ? 0 : -1}
+              aria-current={index === activeSkillIndex ? "true" : undefined}
+              onClick={() => scrollToSkill(index)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  scrollToSkill(index);
+                }
+              }}
+              className={twMerge(
+                "absolute bottom-[12dvh] left-1/2 origin-bottom will-change-transform select-none",
+                index === activeSkillIndex
+                  ? "cursor-default"
+                  : "cursor-pointer",
+              )}
             >
               {/* Halo violet sous les pieds */}
               <svg
