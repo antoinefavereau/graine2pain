@@ -10,6 +10,9 @@ import { twMerge } from "tailwind-merge";
 
 import AboutHero from "@/components/about/AboutHero";
 import AboutHardSkills from "@/components/about/AboutHardSkills";
+import AboutSoftSkills from "@/components/about/AboutSoftSkills";
+import FigmaEditCard from "@/components/FigmaEditCard";
+import ScrollTypewriter from "@/components/ScrollTypewriter";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -22,9 +25,11 @@ export default function About() {
   const athenaImageBoxRef = useRef<HTMLDivElement>(null);
   const athena3dRef = useRef<HTMLDivElement>(null);
   const athenaRealRef = useRef<HTMLDivElement>(null);
+  const athenaRealInnerRef = useRef<HTMLDivElement>(null);
   const scanBarRef = useRef<HTMLDivElement>(null);
   const scanPercentRef = useRef<HTMLSpanElement>(null);
   const section2Ref = useRef<HTMLDivElement>(null);
+  const section3Ref = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
@@ -33,18 +38,22 @@ export default function About() {
       const athenaImageBox = athenaImageBoxRef.current;
       const athena3d = athena3dRef.current;
       const athenaReal = athenaRealRef.current;
+      const athenaRealInner = athenaRealInnerRef.current;
       const scanBar = scanBarRef.current;
       const scanPercent = scanPercentRef.current;
       const section2 = section2Ref.current;
+      const section3 = section3Ref.current;
       if (
         !athenaWrapper ||
         !athena ||
         !athenaImageBox ||
         !athena3d ||
         !athenaReal ||
+        !athenaRealInner ||
         !scanBar ||
         !scanPercent ||
-        !section2
+        !section2 ||
+        !section3
       )
         return;
 
@@ -57,12 +66,6 @@ export default function About() {
       gsap.set(athenaWrapper, {
         x: getInitialX,
         opacity: 1,
-        force3D: true,
-      });
-
-      gsap.set(athena, {
-        scale: 1,
-        height: "70dvh",
         force3D: true,
       });
 
@@ -102,14 +105,16 @@ export default function About() {
         const yEnd = window.innerHeight;
         const scanY = yStart + p * (yEnd - yStart);
         const clipPct =
-          p <= 0
-            ? 0
-            : imgRect.height > 0
-              ? Math.min(
-                  100,
-                  Math.max(0, ((scanY - imgRect.top) / imgRect.height) * 100),
-                )
-              : 0;
+          p >= 0.999
+            ? 100
+            : p <= 0
+              ? 0
+              : imgRect.height > 0
+                ? Math.min(
+                    100,
+                    Math.max(0, ((scanY - imgRect.top) / imgRect.height) * 100),
+                  )
+                : 0;
 
         athena3d.style.clipPath = `inset(${clipPct}% 0 0 0)`;
         athenaReal.style.clipPath = `inset(0 -50% ${100 - clipPct}% -50%)`;
@@ -125,51 +130,115 @@ export default function About() {
         scanPercent.textContent = `${Math.round(p * 100)} %`;
       };
 
-      // Scrub progressif au scroll entre Section 1 (Hero) et Section 2 (Hard Skills)
-      const scrollTl = gsap.timeline({
-        onUpdate: applyScan,
-        scrollTrigger: {
-          trigger: section2,
-          scroller: document.body,
-          start: "top bottom",
-          end: "top top",
-          scrub: 1,
-          invalidateOnRefresh: true,
-        },
-      });
+      // État déterministe à deux paliers pour Hero -> Hard Skills -> Soft Skills
+      const stage = { heroToHard: 0, hardToSoft: 0 };
 
-      scrollTl
-        .fromTo(
-          athenaWrapper,
-          { x: getInitialX },
-          { x: 0, ease: "none" }, // Se déplace au centre horizontal
-          0,
-        )
-        .fromTo(
-          athena,
-          { scale: 1, height: "70dvh" },
-          {
-            scale: 3.2, // Zoome pour couper l'image au niveau des coudes
-            height: "60dvh", // Hauteur ajustée à 60dvh sur la section 2
-            ease: "none",
-          },
-          0,
+      const applyAthenaTransform = () => {
+        const p1 = stage.heroToHard;
+        const p2 = stage.hardToSoft;
+
+        const scale = gsap.utils.interpolate(
+          gsap.utils.interpolate(1, 3.2, p1),
+          1,
+          p2,
         );
+        const heightDvh = gsap.utils.interpolate(
+          gsap.utils.interpolate(70, 60, p1),
+          62,
+          p2,
+        );
+        const yPx =
+          (gsap.utils.interpolate(0, -4, p2) / 100) * window.innerHeight;
+        const realScale = gsap.utils.interpolate(1.35, 1, p2);
 
-      // Disparition douce lors de la sortie de la Section 2 vers le Footer
+        gsap.set(athena, {
+          scale,
+          height: `${heightDvh}dvh`,
+          y: yPx,
+          force3D: true,
+        });
+        gsap.set(athenaRealInner, {
+          scale: realScale,
+          force3D: true,
+        });
+
+        applyScan();
+      };
+
+      applyAthenaTransform();
+
+      // Scrub progressif au scroll entre Section 1 (Hero) et Section 2 (Hard Skills)
+      gsap.fromTo(
+        athenaWrapper,
+        { x: getInitialX },
+        {
+          x: 0, // Se déplace au centre horizontal
+          ease: "none",
+          immediateRender: false,
+          scrollTrigger: {
+            trigger: section2,
+            scroller: document.body,
+            start: "top bottom",
+            end: "top top",
+            scrub: 1,
+            invalidateOnRefresh: true,
+          },
+        },
+      );
+
+      gsap.fromTo(
+        stage,
+        { heroToHard: 0 },
+        {
+          heroToHard: 1,
+          ease: "none",
+          immediateRender: false,
+          onUpdate: applyAthenaTransform,
+          scrollTrigger: {
+            trigger: section2,
+            scroller: document.body,
+            start: "top bottom",
+            end: "top top",
+            scrub: 1,
+            invalidateOnRefresh: true,
+            onRefresh: applyAthenaTransform,
+          },
+        },
+      );
+
+      // Scrub progressif au scroll entre Section 2 (Hard Skills) et Section 3 (Soft Skills)
+      gsap.fromTo(
+        stage,
+        { hardToSoft: 0 },
+        {
+          hardToSoft: 1,
+          ease: "none",
+          immediateRender: false,
+          onUpdate: applyAthenaTransform,
+          scrollTrigger: {
+            trigger: section3,
+            scroller: document.body,
+            start: "top bottom",
+            end: "top top",
+            scrub: 1,
+            invalidateOnRefresh: true,
+            onRefresh: applyAthenaTransform,
+          },
+        },
+      );
+
+      // Disparition douce lors de la sortie de la Section 3 vers le Footer
       gsap.to(athenaWrapper, {
         opacity: 0,
         ease: "none",
         scrollTrigger: {
-          trigger: section2,
+          trigger: section3,
           scroller: document.body,
           start: "bottom 35%",
           end: "bottom top",
           scrub: 0.5,
         },
       });
-
-      applyScan();
 
       gsap.fromTo(
         scanProxy,
@@ -221,14 +290,19 @@ export default function About() {
               className="absolute inset-0"
               style={{ clipPath: "inset(0 -50% 100% -50%)" }}
             >
-              <Image
-                src="/images/soft-skills/minutieuse.png"
-                alt={t("avatarAlt")}
-                fill
-                priority
-                sizes="(max-width: 768px) 400px, 650px"
-                className="object-contain object-bottom origin-top scale-[1.35]"
-              />
+              <div
+                ref={athenaRealInnerRef}
+                className="absolute inset-0 origin-top scale-[1.35] will-change-transform"
+              >
+                <Image
+                  src="/images/soft-skills/minutieuse.png"
+                  alt={t("avatarAlt")}
+                  fill
+                  priority
+                  sizes="(max-width: 768px) 400px, 650px"
+                  className="object-contain object-bottom"
+                />
+              </div>
             </div>
             <div
               ref={athena3dRef}
@@ -285,8 +359,36 @@ export default function About() {
       {/* ── Section 1 : Hero ── */}
       <AboutHero />
 
-      {/* ── Section 2 : Hard Skills (100dvh) ── */}
-      <AboutHardSkills ref={section2Ref} />
+      {/* ── Sections 2 & 3 : Compétences (Hard Skills + Soft Skills) avec titre sticky partagé ── */}
+      <div className="relative w-full">
+        <div className="sticky top-0 h-dvh mb-[-100dvh] z-30 w-full pointer-events-none flex flex-col items-start gap-2 md:gap-4 pt-12 sm:pt-14 md:pt-16 px-6 sm:px-10 lg:px-14">
+          <FigmaEditCard
+            color="primary"
+            className="px-3"
+            showBorder
+            showCorners
+          >
+            <ScrollTypewriter
+              as="h2"
+              triggerRef={section2Ref}
+              start="top 80%"
+              end="top 30%"
+              className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extralight"
+            >
+              {t("skillsTitle")}
+            </ScrollTypewriter>
+          </FigmaEditCard>
+          <p className="text-sm sm:text-lg md:text-xl text-primary-base">
+            {t("skillsSubtitle")}
+          </p>
+        </div>
+
+        {/* ── Section 2 : Hard Skills ── */}
+        <AboutHardSkills ref={section2Ref} />
+
+        {/* ── Section 3 : Soft Skills ── */}
+        <AboutSoftSkills ref={section3Ref} />
+      </div>
     </div>
   );
 }

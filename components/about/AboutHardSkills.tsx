@@ -15,8 +15,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import Card from "@/components/Card";
 import Icon from "@/components/Icon";
-import FigmaEditCard from "@/components/FigmaEditCard";
-import ScrollTypewriter from "@/components/ScrollTypewriter";
 import type { IconType } from "react-icons";
 import {
   SiFigma,
@@ -278,30 +276,11 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
         )}
         {...props}
       >
-        <div className="sticky top-0 h-dvh w-full flex flex-col items-start gap-2 md:gap-4 pt-12 sm:pt-14 md:pt-16 px-6 sm:px-10 lg:px-14 overflow-hidden">
-          <FigmaEditCard
-            color="primary"
-            className="px-3"
-            showBorder
-            showCorners
-          >
-            <ScrollTypewriter
-              as="h2"
-              triggerRef={trackRef}
-              start="top 80%"
-              end="top 30%"
-              className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extralight"
-            >
-              {t("skillsTitle")}
-            </ScrollTypewriter>
-          </FigmaEditCard>
-          <p className="text-sm sm:text-lg md:text-xl text-primary-base">
-            {t("skillsSubtitle")}
-          </p>
+        <div className="sticky top-0 h-dvh w-full flex flex-col items-start pt-40 sm:pt-44 md:pt-52 lg:pt-60 px-6 sm:px-10 lg:px-14 overflow-hidden">
           {/* Bloc 1 : Logiciels principaux (Gauche) */}
           <Card
             ref={softwareBlockRef}
-            wrapperClassName="mt-4 md:mt-6 lg:mt-8 w-full max-w-[270px] lg:max-w-[290px] opacity-0 will-change-transform pointer-events-auto"
+            wrapperClassName="w-full max-w-[270px] lg:max-w-[290px] opacity-0 will-change-transform pointer-events-auto"
             className="p-5 flex flex-col"
           >
             <h3 className="text-lg sm:text-xl font-bold text-grey-lighter mb-4">
