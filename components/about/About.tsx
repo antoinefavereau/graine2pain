@@ -140,7 +140,8 @@ export default function About() {
 
       const applyAthenaTransform = () => {
         const p1 = stage.heroToHard;
-        const p2 = stage.hardToSoft;
+        const rawP2 = Math.min(1, Math.max(0, stage.hardToSoft));
+        const p2 = 1 - Math.pow(1 - rawP2, 3);
 
         const xVw = gsap.utils.interpolate(getInitialXVw(), 0, p1);
         const scale = gsap.utils.interpolate(

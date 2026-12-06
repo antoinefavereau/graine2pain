@@ -95,6 +95,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
   ) {
     const t = useTranslations("About");
     const trackRef = useRef<HTMLDivElement>(null);
+    const stageRef = useRef<HTMLDivElement>(null);
     const bubbleRef = useRef<HTMLDivElement>(null);
     const cursorTargetRef = useRef<HTMLDivElement>(null);
     const cursorIdleRef = useRef<HTMLDivElement>(null);
@@ -135,9 +136,15 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
         const applyCarousel = () => {
           const active = carouselProxy.active;
           const entry = Math.min(1, Math.max(0, entryProxy.progress));
+          const easedEntry = 1 - Math.pow(1 - entry, 3);
           const vw = window.innerWidth;
           const vh = window.innerHeight;
           const xStops = vw < 768 ? X_STOPS_MOBILE : X_STOPS_DESKTOP;
+
+          const stage = stageRef.current;
+          if (stage) {
+            stage.style.transform = `translate3d(0, ${(entry - easedEntry) * vh}px, 0)`;
+          }
 
           const canInteract = entry > 0.3;
 
@@ -151,8 +158,8 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
             const yDvh = sampleStops(Y_STOPS, d);
             const baseOpacity = sampleStops(OPACITY_STOPS, d);
 
-            const extraXVw = i > 0 ? (1 - entry) * 14 : 0;
-            const itemOpacity = i > 0 ? baseOpacity * entry : baseOpacity;
+            const extraXVw = i > 0 ? (1 - easedEntry) * 14 : 0;
+            const itemOpacity = i > 0 ? baseOpacity * easedEntry : baseOpacity;
 
             const xPx = ((baseXVw + extraXVw) / 100) * vw;
             const yPx = (yDvh / 100) * vh;
@@ -165,7 +172,6 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
 
           const bubble = bubbleRef.current;
           if (bubble) {
-            const easedEntry = 1 - Math.pow(1 - entry, 3);
             const isMobile = vw < 640;
             const entryX = (1 - easedEntry) * (isMobile ? 48 : 110);
             const entryY = (1 - easedEntry) * (isMobile ? 28 : 54);
@@ -438,96 +444,101 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
         )}
         {...props}
       >
-        <div className="sticky top-0 h-dvh w-full overflow-hidden">
-          {SOFT_SKILLS_DATA.map((skill, index) => (
-            <div
-              key={skill.id}
-              ref={(el) => {
-                itemRefs.current[index] = el;
-              }}
-              role="button"
-              tabIndex={hasEntered ? 0 : -1}
-              aria-current={index === activeSkillIndex ? "true" : undefined}
-              onClick={() => scrollToSkill(index)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  scrollToSkill(index);
-                }
-              }}
-              className={twMerge(
-                "absolute bottom-[12dvh] left-1/2 origin-bottom will-change-transform select-none",
-                index === activeSkillIndex
-                  ? "cursor-default"
-                  : "cursor-pointer",
-              )}
-            >
-              {/* Halo violet sous les pieds */}
-              <svg
-                width="140"
-                height="61"
-                viewBox="0 0 140 61"
-                className="absolute bottom-[-5%] left-1/2 -translate-x-1/2 w-3/4 h-auto -z-10 opacity-50 blur-sm"
-              >
-                <path
-                  d="M67.1084 10.005C79.3735 10.1571 87.3127 14.4363 96.9971 17.3512C109.157 21.0114 128.563 22.9748 129.921 28.9112C131.289 34.8956 114.618 38.8171 102.797 42.7145C92.2735 46.1841 80.7597 48.7673 67.1084 49.6201C50.1379 50.6803 29.7605 52.7587 17.67 48.0324C5.5902 43.3102 10.5052 35.4042 14.1329 28.9112C16.9306 23.9038 25.5051 20.0596 35.2397 16.5854C44.4398 13.302 54.5964 9.84989 67.1084 10.005Z"
-                  fill="var(--secondary-base)"
-                />
-              </svg>
-
-              {/* Silhouette pleine hauteur */}
-              <div
-                ref={index === 0 ? firstItemImageRef : undefined}
-                style={index === 0 ? { visibility: "hidden" } : undefined}
-                className="relative w-[28dvh] h-[62dvh]"
-              >
-                <Image
-                  src={skill.image}
-                  alt={t(skill.titleKey)}
-                  fill
-                  priority={index === 0}
-                  sizes="(max-width: 768px) 240px, 340px"
-                  className="object-contain object-bottom"
-                />
-              </div>
-
-              {/* Label sous les pieds */}
-              <Card
-                wrapperClassName="absolute top-full left-1/2 -translate-x-1/2"
-                className="p-3 text-sm sm:text-base font-bold bg-grey-darker rounded-full before:rounded-full"
-              >
-                {t(skill.titleKey)}
-              </Card>
-            </div>
-          ))}
-
-          {/* Bulle commentaire Figma violette fixe (réécrite à chaque soft skill) */}
+        <div className="sticky top-0 h-dvh w-full overflow-x-clip">
           <div
-            ref={bubbleRef}
-            className="absolute bottom-[22dvh] sm:bottom-auto sm:top-[48dvh] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-[calc(50%+5dvh)] z-40 w-[230px] sm:w-[260px] opacity-0 pointer-events-none will-change-transform"
+            ref={stageRef}
+            className="relative h-full w-full will-change-transform"
           >
+            {SOFT_SKILLS_DATA.map((skill, index) => (
+              <div
+                key={skill.id}
+                ref={(el) => {
+                  itemRefs.current[index] = el;
+                }}
+                role="button"
+                tabIndex={hasEntered ? 0 : -1}
+                aria-current={index === activeSkillIndex ? "true" : undefined}
+                onClick={() => scrollToSkill(index)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    scrollToSkill(index);
+                  }
+                }}
+                className={twMerge(
+                  "absolute bottom-[12dvh] left-1/2 origin-bottom will-change-transform select-none",
+                  index === activeSkillIndex
+                    ? "cursor-default"
+                    : "cursor-pointer",
+                )}
+              >
+                {/* Halo violet sous les pieds */}
+                <svg
+                  width="140"
+                  height="61"
+                  viewBox="0 0 140 61"
+                  className="absolute bottom-[-5%] left-1/2 -translate-x-1/2 w-3/4 h-auto -z-10 opacity-50 blur-sm"
+                >
+                  <path
+                    d="M67.1084 10.005C79.3735 10.1571 87.3127 14.4363 96.9971 17.3512C109.157 21.0114 128.563 22.9748 129.921 28.9112C131.289 34.8956 114.618 38.8171 102.797 42.7145C92.2735 46.1841 80.7597 48.7673 67.1084 49.6201C50.1379 50.6803 29.7605 52.7587 17.67 48.0324C5.5902 43.3102 10.5052 35.4042 14.1329 28.9112C16.9306 23.9038 25.5051 20.0596 35.2397 16.5854C44.4398 13.302 54.5964 9.84989 67.1084 10.005Z"
+                    fill="var(--secondary-base)"
+                  />
+                </svg>
+
+                {/* Silhouette pleine hauteur */}
+                <div
+                  ref={index === 0 ? firstItemImageRef : undefined}
+                  style={index === 0 ? { visibility: "hidden" } : undefined}
+                  className="relative w-[28dvh] h-[62dvh]"
+                >
+                  <Image
+                    src={skill.image}
+                    alt={t(skill.titleKey)}
+                    fill
+                    priority={index === 0}
+                    sizes="(max-width: 768px) 240px, 340px"
+                    className="object-contain object-bottom"
+                  />
+                </div>
+
+                {/* Label sous les pieds */}
+                <Card
+                  wrapperClassName="absolute top-full left-1/2 -translate-x-1/2"
+                  className="p-3 text-sm sm:text-base font-bold bg-grey-darker rounded-full before:rounded-full"
+                >
+                  {t(skill.titleKey)}
+                </Card>
+              </div>
+            ))}
+
+            {/* Bulle commentaire Figma violette fixe (réécrite à chaque soft skill) */}
             <div
-              ref={cursorTargetRef}
-              className="will-change-transform origin-top-left"
+              ref={bubbleRef}
+              className="absolute bottom-[22dvh] sm:bottom-auto sm:top-[48dvh] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-[calc(50%+5dvh)] z-40 w-[230px] sm:w-[260px] opacity-0 pointer-events-none will-change-transform"
             >
-              <div ref={cursorIdleRef} className="will-change-transform">
-                <Cursor color="secondary">
-                  <ScrollTypewriter
-                    as="p"
-                    mode="change"
-                    active={hasEntered}
-                    changeKey={activeSkill.id}
-                    charsPerSecond={130}
-                    eraseCharsPerSecond={280}
-                    className="min-h-[1.4em]"
-                  >
-                    {t.rich(activeSkill.descriptionKey, {
-                      bold: (chunks) => (
-                        <strong className="font-bold">{chunks}</strong>
-                      ),
-                    })}
-                  </ScrollTypewriter>
-                </Cursor>
+              <div
+                ref={cursorTargetRef}
+                className="will-change-transform origin-top-left"
+              >
+                <div ref={cursorIdleRef} className="will-change-transform">
+                  <Cursor color="secondary">
+                    <ScrollTypewriter
+                      as="p"
+                      mode="change"
+                      active={hasEntered}
+                      changeKey={activeSkill.id}
+                      charsPerSecond={130}
+                      eraseCharsPerSecond={280}
+                      className="min-h-[1.4em]"
+                    >
+                      {t.rich(activeSkill.descriptionKey, {
+                        bold: (chunks) => (
+                          <strong className="font-bold">{chunks}</strong>
+                        ),
+                      })}
+                    </ScrollTypewriter>
+                  </Cursor>
+                </div>
               </div>
             </div>
           </div>
