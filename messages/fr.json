@@ -49,7 +49,8 @@
       "bonus": "Bonus",
       "frontendBasics": "Notions de Front-end",
       "andMore": "plus encore ...",
-      "scanning": "Scan en cours..."
+      "scanning": "Scan en cours...",
+      "scrollToScan": "Scroller pour scanner"
     }
   },
   "Contact": {

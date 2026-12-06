@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useTranslations } from "next-intl";
+import { twMerge } from "tailwind-merge";
 
 import AboutHero from "@/components/about/AboutHero";
 import AboutHardSkills from "@/components/about/AboutHardSkills";
@@ -14,6 +15,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 export default function About() {
   const t = useTranslations("About");
+  const [isScanning, setIsScanning] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const athenaWrapperRef = useRef<HTMLDivElement>(null);
   const athenaRef = useRef<HTMLDivElement>(null);
@@ -66,9 +68,35 @@ export default function About() {
 
       // Effet de scan laser sur toute la durée de la Section 2 (Hard Skills)
       const scanProxy = { progress: 0 };
+      let lastScanProgress = 0;
+      let isMoving = false;
+      let idleTimer: ReturnType<typeof setTimeout> | null = null;
+
+      const setMoving = (next: boolean) => {
+        if (next === isMoving) return;
+        isMoving = next;
+        setIsScanning(next);
+      };
 
       const applyScan = () => {
         const p = Math.min(1, Math.max(0, scanProxy.progress));
+
+        if (p <= 0.001 || p >= 0.999) {
+          if (idleTimer) {
+            clearTimeout(idleTimer);
+            idleTimer = null;
+          }
+          setMoving(false);
+          lastScanProgress = p;
+        } else if (Math.abs(p - lastScanProgress) > 0.0004) {
+          lastScanProgress = p;
+          setMoving(true);
+          if (idleTimer) clearTimeout(idleTimer);
+          idleTimer = setTimeout(() => {
+            setMoving(false);
+          }, 350);
+        }
+
         const imgRect = athenaImageBox.getBoundingClientRect();
         const yStart = Math.max(0, imgRect.top);
         const yEnd = window.innerHeight;
@@ -162,6 +190,10 @@ export default function About() {
           },
         },
       );
+
+      return () => {
+        if (idleTimer) clearTimeout(idleTimer);
+      };
     },
     { scope: rootRef },
   );
@@ -224,7 +256,24 @@ export default function About() {
           <div className="relative w-full">
             <div className="absolute bottom-full inset-x-0 h-10 bg-linear-to-t from-primary-base/20 to-transparent" />
             <div className="absolute bottom-full inset-x-0 flex items-center justify-between pb-1.5 text-xs sm:text-sm font-medium text-primary-base">
-              <span>{t("hardSkills.scanning")}</span>
+              <span className="grid">
+                <span
+                  className={twMerge(
+                    "col-start-1 row-start-1 transition-opacity duration-300 whitespace-nowrap",
+                    isScanning ? "opacity-100" : "opacity-0",
+                  )}
+                >
+                  {t("hardSkills.scanning")}
+                </span>
+                <span
+                  className={twMerge(
+                    "col-start-1 row-start-1 transition-opacity duration-300 whitespace-nowrap",
+                    isScanning ? "opacity-0" : "opacity-100",
+                  )}
+                >
+                  {t("hardSkills.scrollToScan")}
+                </span>
+              </span>
               <span ref={scanPercentRef} className="tabular-nums">
                 0 %
               </span>
