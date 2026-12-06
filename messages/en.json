@@ -53,21 +53,37 @@
       "scrollToScan": "Scroll to scan"
     },
     "softSkills": {
+      "mbtiSource": "Based on the MBTI test",
+      "mbtiTooltip": "The MBTI (Myers-Briggs Type Indicator) assesses personality preferences across 5 behavioral traits.",
       "minutieuse": {
         "title": "Meticulous",
-        "description": "Valuing <bold>clarity, predictability</bold> and thorough completion, favoring <bold>structure</bold> and planning over spontaneity."
+        "description": "Valuing <bold>clarity, predictability</bold> and thorough completion, favoring <bold>structure</bold> and planning over spontaneity.",
+        "mbtiLeft": "Organized",
+        "mbtiRight": "Explorer"
       },
       "empathique": {
         "title": "Empathetic",
-        "description": "<bold>Attentive to users</bold> and teams alike, I focus closely on <bold>real needs</bold> to craft thoughtful, balanced experiences."
+        "description": "<bold>Attentive to users</bold> and teams alike, I focus closely on <bold>real needs</bold> to craft thoughtful, balanced experiences.",
+        "mbtiLeft": "Sensitive",
+        "mbtiRight": "Rational"
       },
       "curieuse": {
         "title": "Curious",
-        "description": "Always <bold>exploring design and tech</bold>, I test new patterns and tools to <bold>enrich my solutions</bold> every day."
+        "description": "Always <bold>exploring design and tech</bold>, I test new patterns and tools to <bold>enrich my solutions</bold> every day.",
+        "mbtiLeft": "Intuitive",
+        "mbtiRight": "Observant"
+      },
+      "ecouteActive": {
+        "title": "Active Listening",
+        "description": "Calm and attentive, I favor <bold>observation and reflection</bold> to pick up subtle nuances and <bold>deeply understand</bold> every need.",
+        "mbtiLeft": "Introverted",
+        "mbtiRight": "Extraverted"
       },
       "proactive": {
         "title": "Proactive",
-        "description": "Solution-oriented, I anticipate <bold>friction points</bold> and take initiative to <bold>move projects forward</bold> smoothly."
+        "description": "Solution-oriented, I anticipate <bold>friction points</bold> and take initiative to <bold>move projects forward</bold> smoothly.",
+        "mbtiLeft": "Turbulent",
+        "mbtiRight": "Assertive"
       }
     }
   },

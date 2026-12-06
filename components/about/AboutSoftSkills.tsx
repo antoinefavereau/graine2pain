@@ -17,6 +17,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Card from "@/components/Card";
 import Cursor from "@/components/Cursor";
+import Icon from "@/components/Icon";
 import ScrollTypewriter from "@/components/ScrollTypewriter";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -27,6 +28,11 @@ interface SoftSkillItem {
   titleKey: string;
   descriptionKey: string;
   cursorOffset: { x: number; y: number };
+  mbti: {
+    leftKey: string;
+    rightKey: string;
+    percent: number;
+  };
 }
 
 const SOFT_SKILLS_DATA: SoftSkillItem[] = [
@@ -36,6 +42,11 @@ const SOFT_SKILLS_DATA: SoftSkillItem[] = [
     titleKey: "softSkills.minutieuse.title",
     descriptionKey: "softSkills.minutieuse.description",
     cursorOffset: { x: 0, y: 0 },
+    mbti: {
+      leftKey: "softSkills.minutieuse.mbtiLeft",
+      rightKey: "softSkills.minutieuse.mbtiRight",
+      percent: 61,
+    },
   },
   {
     id: "empathique",
@@ -43,6 +54,11 @@ const SOFT_SKILLS_DATA: SoftSkillItem[] = [
     titleKey: "softSkills.empathique.title",
     descriptionKey: "softSkills.empathique.description",
     cursorOffset: { x: 26, y: -42 },
+    mbti: {
+      leftKey: "softSkills.empathique.mbtiLeft",
+      rightKey: "softSkills.empathique.mbtiRight",
+      percent: 52,
+    },
   },
   {
     id: "curieuse",
@@ -50,6 +66,23 @@ const SOFT_SKILLS_DATA: SoftSkillItem[] = [
     titleKey: "softSkills.curieuse.title",
     descriptionKey: "softSkills.curieuse.description",
     cursorOffset: { x: -16, y: 24 },
+    mbti: {
+      leftKey: "softSkills.curieuse.mbtiLeft",
+      rightKey: "softSkills.curieuse.mbtiRight",
+      percent: 60,
+    },
+  },
+  {
+    id: "ecoute-active",
+    image: "/images/soft-skills/ecoute active.png",
+    titleKey: "softSkills.ecouteActive.title",
+    descriptionKey: "softSkills.ecouteActive.description",
+    cursorOffset: { x: 14, y: -12 },
+    mbti: {
+      leftKey: "softSkills.ecouteActive.mbtiLeft",
+      rightKey: "softSkills.ecouteActive.mbtiRight",
+      percent: 65,
+    },
   },
   {
     id: "proactive",
@@ -57,15 +90,28 @@ const SOFT_SKILLS_DATA: SoftSkillItem[] = [
     titleKey: "softSkills.proactive.title",
     descriptionKey: "softSkills.proactive.description",
     cursorOffset: { x: 34, y: -22 },
+    mbti: {
+      leftKey: "softSkills.proactive.mbtiLeft",
+      rightKey: "softSkills.proactive.mbtiRight",
+      percent: 60,
+    },
   },
 ];
 
-const X_STOPS_DESKTOP = [0, 19.5, 34.5, 44];
-const X_STOPS_MOBILE = [0, 34, 58, 76];
-const SCALE_STOPS = [1, 0.74, 0.61, 0.49];
-const Y_STOPS = [0, -2.5, -6.5, -10];
-const OPACITY_STOPS = [1, 0.72, 0.42, 0.22];
-const LABEL_OPACITY_STOPS = [1, 0.85, 0.65, 0.5];
+const INITIAL_MBTI_PERCENT = SOFT_SKILLS_DATA[0].mbti.percent;
+const INITIAL_MBTI_FILL_STYLE = {
+  transform: `scaleX(${INITIAL_MBTI_PERCENT / 100})`,
+} as const;
+const INITIAL_MBTI_THUMB_STYLE = {
+  left: `${INITIAL_MBTI_PERCENT}%`,
+} as const;
+
+const X_STOPS_DESKTOP = [0, 19.5, 34.5, 44, 52];
+const X_STOPS_MOBILE = [0, 34, 58, 76, 92];
+const SCALE_STOPS = [1, 0.74, 0.61, 0.49, 0.39];
+const Y_STOPS = [0, -2.5, -6.5, -10, -13];
+const OPACITY_STOPS = [1, 0.72, 0.42, 0.22, 0.08];
+const LABEL_OPACITY_STOPS = [1, 0.85, 0.65, 0.5, 0.2];
 
 const SNAP_CONFIG = {
   delay: 0.22,
@@ -102,6 +148,10 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
     const cursorIdleRef = useRef<HTMLDivElement>(null);
     const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
     const labelRefs = useRef<(HTMLButtonElement | null)[]>([]);
+    const mbtiRef = useRef<HTMLDivElement>(null);
+    const mbtiFillRef = useRef<HTMLDivElement>(null);
+    const mbtiThumbRef = useRef<HTMLDivElement>(null);
+    const mbtiPercentRef = useRef<HTMLSpanElement>(null);
     const onProgressRef = useRef(onCarouselProgress);
     onProgressRef.current = onCarouselProgress;
 
@@ -111,6 +161,9 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
     const hasEnteredRef = useRef(false);
     const hasInitializedCursorRef = useRef(false);
     const glideTlRef = useRef<gsap.core.Timeline | null>(null);
+    const hasInitializedMbtiRef = useRef(false);
+    const mbtiProxyRef = useRef({ value: INITIAL_MBTI_PERCENT });
+    const mbtiTweenRef = useRef<gsap.core.Tween | null>(null);
     const carouselSTRef = useRef<ScrollTrigger | null>(null);
     const scrollTweenRef = useRef<gsap.core.Tween | null>(null);
 
@@ -196,6 +249,12 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
             const entryScale = 0.92 + easedEntry * 0.08;
             bubble.style.opacity = String(Math.min(1, entry * 1.4));
             bubble.style.transform = `translate3d(${entryX}px, ${entryY}px, 0) scale(${entryScale})`;
+          }
+
+          const mbti = mbtiRef.current;
+          if (mbti) {
+            mbti.style.opacity = String(easedEntry);
+            mbti.style.pointerEvents = canInteract ? "auto" : "none";
           }
 
           if (entry > 0.25 && !hasEnteredRef.current) {
@@ -337,6 +396,53 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
       };
     }, [activeSkillIndex]);
 
+    // Transition fluide de la jauge MBTI au changement de soft skill actif
+    useEffect(() => {
+      const targetPercent = (
+        SOFT_SKILLS_DATA[activeSkillIndex] ?? SOFT_SKILLS_DATA[0]
+      ).mbti.percent;
+
+      const applyMbti = (val: number) => {
+        if (mbtiFillRef.current) {
+          mbtiFillRef.current.style.transform = `scaleX(${val / 100})`;
+        }
+        if (mbtiThumbRef.current) {
+          mbtiThumbRef.current.style.left = `${val}%`;
+        }
+        if (mbtiPercentRef.current) {
+          mbtiPercentRef.current.textContent = `${Math.round(val)}%`;
+        }
+      };
+
+      mbtiTweenRef.current?.kill();
+
+      if (
+        !hasInitializedMbtiRef.current ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        hasInitializedMbtiRef.current = true;
+        mbtiProxyRef.current.value = targetPercent;
+        applyMbti(targetPercent);
+        return;
+      }
+
+      mbtiTweenRef.current = gsap.to(mbtiProxyRef.current, {
+        value: targetPercent,
+        duration: 0.55,
+        ease: "power3.out",
+        onUpdate: () => {
+          applyMbti(mbtiProxyRef.current.value);
+        },
+        onComplete: () => {
+          mbtiTweenRef.current = null;
+        },
+      });
+
+      return () => {
+        mbtiTweenRef.current?.kill();
+      };
+    }, [activeSkillIndex]);
+
     // Micro-dérive organique et irrégulière façon main humaine au repos
     useEffect(() => {
       const idle = cursorIdleRef.current;
@@ -457,7 +563,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
       <section
         ref={setSectionRef}
         className={twMerge(
-          "relative h-[400dvh] w-full z-20 pointer-events-none",
+          "relative h-[500dvh] w-full z-20 pointer-events-none",
           className,
         )}
         {...props}
@@ -485,7 +591,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                   }
                 }}
                 className={twMerge(
-                  "absolute bottom-[12dvh] left-1/2 origin-bottom will-change-transform select-none",
+                  "absolute bottom-[19dvh] left-1/2 origin-bottom will-change-transform select-none",
                   index === activeSkillIndex
                     ? "cursor-default"
                     : "cursor-pointer",
@@ -508,7 +614,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                 <div
                   ref={index === 0 ? firstItemImageRef : undefined}
                   style={index === 0 ? { visibility: "hidden" } : undefined}
-                  className="relative w-[28dvh] h-[62dvh]"
+                  className="relative w-[27dvh] h-[60dvh]"
                 >
                   <Image
                     src={skill.image}
@@ -524,7 +630,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
 
             {/* Card pill fixe sous le soft skill actif */}
             <Card
-              wrapperClassName="absolute top-[88dvh] left-1/2 -translate-x-1/2 z-[32] pointer-events-none"
+              wrapperClassName="absolute top-[81dvh] left-1/2 -translate-x-1/2 z-[32] pointer-events-none"
               className="grid px-5 py-3 text-sm sm:text-base font-bold bg-grey-darker rounded-full before:rounded-full"
               aria-hidden="true"
             >
@@ -549,7 +655,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                 tabIndex={-1}
                 onClick={() => scrollToSkill(index)}
                 className={twMerge(
-                  "absolute top-[88dvh] left-1/2 z-[35] origin-top py-3 text-sm sm:text-base whitespace-nowrap will-change-transform select-none",
+                  "absolute top-[81dvh] left-1/2 z-35 origin-top py-3 text-sm sm:text-base whitespace-nowrap will-change-transform select-none",
                   index === activeSkillIndex
                     ? "cursor-default"
                     : "cursor-pointer",
@@ -562,7 +668,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
             {/* Bulle commentaire Figma violette fixe (réécrite à chaque soft skill) */}
             <div
               ref={bubbleRef}
-              className="absolute bottom-[22dvh] sm:bottom-auto sm:top-[48dvh] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-[calc(50%+5dvh)] z-40 w-[230px] sm:w-[260px] opacity-0 pointer-events-none will-change-transform"
+              className="absolute bottom-[26dvh] sm:bottom-auto sm:top-[44dvh] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-[calc(50%+5dvh)] z-40 w-[230px] sm:w-[260px] opacity-0 pointer-events-none will-change-transform"
             >
               <div
                 ref={cursorTargetRef}
@@ -586,6 +692,61 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                       })}
                     </ScrollTypewriter>
                   </Cursor>
+                </div>
+              </div>
+            </div>
+
+            {/* Jauge MBTI en bas de section */}
+            <div
+              ref={mbtiRef}
+              className="absolute bottom-[3dvh] left-1/2 -translate-x-1/2 z-35 w-[min(90vw,560px)] opacity-0 pointer-events-none"
+            >
+              <div className="flex items-baseline justify-between mb-2 text-xs sm:text-sm">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-bold text-grey-lighter">
+                    {t(activeSkill.mbti.leftKey)}
+                  </span>
+                  <span
+                    ref={mbtiPercentRef}
+                    className="text-grey-base tabular-nums"
+                  >
+                    {INITIAL_MBTI_PERCENT}%
+                  </span>
+                </div>
+                <span className="font-bold text-grey-lighter">
+                  {t(activeSkill.mbti.rightKey)}
+                </span>
+              </div>
+
+              <div className="relative h-2.5 sm:h-3 w-full rounded-full bg-secondary-darker/80">
+                <div
+                  ref={mbtiFillRef}
+                  className="h-full w-full rounded-full bg-linear-to-r from-secondary-base to-secondary-light/85 origin-left will-change-transform"
+                  style={INITIAL_MBTI_FILL_STYLE}
+                />
+                <div
+                  ref={mbtiThumbRef}
+                  className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 sm:w-4 h-5 rounded-md bg-secondary-base border-2 border-grey-lighter shadow-[0_0_10px_rgba(155,107,255,0.45)]"
+                  style={INITIAL_MBTI_THUMB_STYLE}
+                />
+              </div>
+
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-grey-base">
+                <span>{t("softSkills.mbtiSource")}</span>
+                <div className="relative group/mbti inline-flex items-center">
+                  <button
+                    type="button"
+                    aria-label={t("softSkills.mbtiTooltip")}
+                    className="inline-flex items-center justify-center text-grey-base hover:text-grey-lighter focus-visible:text-grey-lighter transition-colors cursor-help"
+                  >
+                    <Icon name="help" />
+                  </button>
+                  <div
+                    role="tooltip"
+                    className="pointer-events-none opacity-0 group-hover/mbti:opacity-100 group-focus-within/mbti:opacity-100 transition-opacity duration-200 absolute bottom-full left-0 sm:left-1/2 sm:-translate-x-1/2 mb-2 w-60 rounded-xl bg-grey-darker border border-grey-dark px-3 py-2 text-[11px] leading-snug text-grey-light shadow-xl"
+                  >
+                    {t("softSkills.mbtiTooltip")}
+                  </div>
                 </div>
               </div>
             </div>

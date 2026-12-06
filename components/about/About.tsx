@@ -151,11 +151,11 @@ export default function About() {
         );
         const heightDvh = gsap.utils.interpolate(
           gsap.utils.interpolate(70, 60, p1),
-          62,
+          60,
           p2,
         );
         const yPx =
-          (gsap.utils.interpolate(0, -4, p2) / 100) * window.innerHeight;
+          (gsap.utils.interpolate(0, -11, p2) / 100) * window.innerHeight;
         const realScale = gsap.utils.interpolate(1.35, 1, p2);
 
         gsap.set(athenaWrapper, {
