@@ -51,6 +51,24 @@
       "andMore": "and more ...",
       "scanning": "Scanning...",
       "scrollToScan": "Scroll to scan"
+    },
+    "softSkills": {
+      "minutieuse": {
+        "title": "Meticulous",
+        "description": "Valuing <bold>clarity, predictability</bold> and thorough completion, favoring <bold>structure</bold> and planning over spontaneity."
+      },
+      "empathique": {
+        "title": "Empathetic",
+        "description": "<bold>Attentive to users</bold> and teams alike, I focus closely on <bold>real needs</bold> to craft thoughtful, balanced experiences."
+      },
+      "curieuse": {
+        "title": "Curious",
+        "description": "Always <bold>exploring design and tech</bold>, I test new patterns and tools to <bold>enrich my solutions</bold> every day."
+      },
+      "proactive": {
+        "title": "Proactive",
+        "description": "Solution-oriented, I anticipate <bold>friction points</bold> and take initiative to <bold>move projects forward</bold> smoothly."
+      }
     }
   },
   "Contact": {

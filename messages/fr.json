@@ -51,6 +51,24 @@
       "andMore": "plus encore ...",
       "scanning": "Scan en cours...",
       "scrollToScan": "Scroller pour scanner"
+    },
+    "softSkills": {
+      "minutieuse": {
+        "title": "Minutieuse",
+        "description": "Appréciant la <bold>clarté, la prévisibilité</bold> et la finalisation, préférant la <bold>structure</bold> et la planification à la spontanéité."
+      },
+      "empathique": {
+        "title": "Empathique",
+        "description": "À <bold>l'écoute des utilisateurs</bold> et des équipes, j'accorde une attention particulière aux <bold>besoins réels</bold> pour concevoir des expériences justes."
+      },
+      "curieuse": {
+        "title": "Curieuse",
+        "description": "Toujours en <bold>veille design et tech</bold>, j'explore de nouveaux usages et outils pour <bold>enrichir mes solutions</bold> au quotidien."
+      },
+      "proactive": {
+        "title": "Proactive",
+        "description": "Force de proposition, j'anticipe les <bold>points de friction</bold> et prends l'initiative pour <bold>faire avancer les projets</bold> efficacement."
+      }
     }
   },
   "Contact": {

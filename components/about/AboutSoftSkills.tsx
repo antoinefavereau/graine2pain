@@ -1,23 +1,349 @@
 "use client";
 
-import { forwardRef, HTMLAttributes } from "react";
+import {
+  forwardRef,
+  HTMLAttributes,
+  RefObject,
+  useCallback,
+  useRef,
+  useState,
+} from "react";
+import Image from "next/image";
 import { twMerge } from "tailwind-merge";
+import { useTranslations } from "next-intl";
+import { useGSAP } from "@gsap/react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Card from "@/components/Card";
+import Cursor from "@/components/Cursor";
+import ScrollTypewriter from "@/components/ScrollTypewriter";
 
-export interface AboutSoftSkillsProps extends HTMLAttributes<HTMLElement> {}
+gsap.registerPlugin(ScrollTrigger);
+
+interface SoftSkillItem {
+  id: string;
+  image: string;
+  titleKey: string;
+  descriptionKey: string;
+}
+
+const SOFT_SKILLS_DATA: SoftSkillItem[] = [
+  {
+    id: "minutieuse",
+    image: "/images/soft-skills/minutieuse.png",
+    titleKey: "softSkills.minutieuse.title",
+    descriptionKey: "softSkills.minutieuse.description",
+  },
+  {
+    id: "empathique",
+    image: "/images/soft-skills/empathique.png",
+    titleKey: "softSkills.empathique.title",
+    descriptionKey: "softSkills.empathique.description",
+  },
+  {
+    id: "curieuse",
+    image: "/images/soft-skills/curieuse.png",
+    titleKey: "softSkills.curieuse.title",
+    descriptionKey: "softSkills.curieuse.description",
+  },
+  {
+    id: "proactive",
+    image: "/images/soft-skills/proactive.png",
+    titleKey: "softSkills.proactive.title",
+    descriptionKey: "softSkills.proactive.description",
+  },
+];
+
+const X_STOPS_DESKTOP = [0, 19.5, 34.5, 44];
+const X_STOPS_MOBILE = [0, 34, 58, 76];
+const SCALE_STOPS = [1, 0.74, 0.61, 0.49];
+const Y_STOPS = [0, -2.5, -6.5, -10];
+const OPACITY_STOPS = [1, 0.72, 0.42, 0.22];
+
+const SNAP_CONFIG = {
+  delay: 0.22,
+  minDuration: 0.4,
+  maxDuration: 0.75,
+  forwardThreshold: 0.08,
+  backwardThreshold: 0.92,
+} as const;
+
+function sampleStops(stops: readonly number[], dist: number): number {
+  if (dist <= 0) return stops[0];
+  const lastIndex = stops.length - 1;
+  if (dist >= lastIndex) return stops[lastIndex];
+  const idx = Math.floor(dist);
+  const t = dist - idx;
+  return stops[idx] + (stops[idx + 1] - stops[idx]) * t;
+}
+
+export interface AboutSoftSkillsProps extends HTMLAttributes<HTMLElement> {
+  firstItemImageRef?: RefObject<HTMLDivElement | null>;
+  onCarouselProgress?: (activeIndex: number) => void;
+}
 
 const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
-  function AboutSoftSkills({ className, ...props }, ref) {
+  function AboutSoftSkills(
+    { className, firstItemImageRef, onCarouselProgress, ...props },
+    ref,
+  ) {
+    const t = useTranslations("About");
+    const trackRef = useRef<HTMLDivElement>(null);
+    const bubbleRef = useRef<HTMLDivElement>(null);
+    const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
+    const onProgressRef = useRef(onCarouselProgress);
+    onProgressRef.current = onCarouselProgress;
+
+    const [activeSkillIndex, setActiveSkillIndex] = useState(0);
+    const activeSkillIndexRef = useRef(0);
+    const [hasEntered, setHasEntered] = useState(false);
+    const hasEnteredRef = useRef(false);
+
+    const setSectionRef = useCallback(
+      (node: HTMLDivElement | null) => {
+        trackRef.current = node;
+        if (typeof ref === "function") {
+          ref(node);
+        } else if (ref) {
+          ref.current = node;
+        }
+      },
+      [ref],
+    );
+
+    useGSAP(
+      () => {
+        const track = trackRef.current;
+        const items = itemRefs.current.filter(Boolean) as HTMLDivElement[];
+        if (!track || items.length === 0) return;
+
+        const entryProxy = { progress: 0 };
+        const carouselProxy = { active: 0 };
+
+        const applyCarousel = () => {
+          const active = carouselProxy.active;
+          const entry = Math.min(1, Math.max(0, entryProxy.progress));
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          const xStops = vw < 768 ? X_STOPS_MOBILE : X_STOPS_DESKTOP;
+
+          items.forEach((item, i) => {
+            const offset = i - active;
+            const d = Math.abs(offset);
+            const sign = Math.sign(offset);
+
+            const baseXVw = sign * sampleStops(xStops, d);
+            const scale = sampleStops(SCALE_STOPS, d);
+            const yDvh = sampleStops(Y_STOPS, d);
+            const baseOpacity = sampleStops(OPACITY_STOPS, d);
+
+            const extraXVw = i > 0 ? (1 - entry) * 14 : 0;
+            const itemOpacity = i > 0 ? baseOpacity * entry : baseOpacity;
+
+            const xPx = ((baseXVw + extraXVw) / 100) * vw;
+            const yPx = (yDvh / 100) * vh;
+
+            item.style.transform = `translate3d(calc(-50% + ${xPx}px), ${yPx}px, 0) scale(${scale})`;
+            item.style.zIndex = String(Math.round(30 - d * 5));
+            item.style.opacity = String(itemOpacity);
+          });
+
+          const bubble = bubbleRef.current;
+          if (bubble) {
+            bubble.style.opacity = String(entry);
+            bubble.style.transform = `translate3d(0, ${(1 - entry) * 14}px, 0)`;
+            bubble.style.pointerEvents = entry > 0.3 ? "auto" : "none";
+          }
+
+          if (entry > 0.25 && !hasEnteredRef.current) {
+            hasEnteredRef.current = true;
+            setHasEntered(true);
+          }
+
+          const roundedIndex = gsap.utils.clamp(
+            0,
+            SOFT_SKILLS_DATA.length - 1,
+            Math.round(active),
+          );
+          if (roundedIndex !== activeSkillIndexRef.current) {
+            activeSkillIndexRef.current = roundedIndex;
+            setActiveSkillIndex(roundedIndex);
+          }
+
+          onProgressRef.current?.(active);
+        };
+
+        applyCarousel();
+
+        // Entrée progressive des voisins + labels lors de la transition Hard Skills -> Soft Skills
+        gsap.fromTo(
+          entryProxy,
+          { progress: 0 },
+          {
+            progress: 1,
+            ease: "none",
+            immediateRender: false,
+            onUpdate: applyCarousel,
+            scrollTrigger: {
+              trigger: track,
+              scroller: document.body,
+              start: "top bottom",
+              end: "top top",
+              scrub: 1,
+              invalidateOnRefresh: true,
+              onRefresh: applyCarousel,
+            },
+          },
+        );
+
+        // Défilement du carrousel tout au long de la section Soft Skills sticky avec magnétisme directionnel
+        const maxIndex = SOFT_SKILLS_DATA.length - 1;
+
+        gsap.fromTo(
+          carouselProxy,
+          { active: 0 },
+          {
+            active: maxIndex,
+            ease: "none",
+            immediateRender: false,
+            onUpdate: applyCarousel,
+            scrollTrigger: {
+              trigger: track,
+              scroller: document.body,
+              start: "top top",
+              end: "bottom bottom",
+              scrub: 0.6,
+              invalidateOnRefresh: true,
+              onRefresh: applyCarousel,
+              snap: {
+                directional: false,
+                inertia: false,
+                delay: SNAP_CONFIG.delay,
+                duration: {
+                  min: SNAP_CONFIG.minDuration,
+                  max: SNAP_CONFIG.maxDuration,
+                },
+                ease: "power2.out",
+                snapTo: (value, self) => {
+                  const clamped = gsap.utils.clamp(0, 1, value);
+                  const floatIndex = clamped * maxIndex;
+                  const baseIndex = Math.floor(floatIndex);
+                  const frac = floatIndex - baseIndex;
+                  const direction = self?.direction ?? 0;
+
+                  let targetIndex: number;
+                  if (direction > 0) {
+                    targetIndex =
+                      frac > SNAP_CONFIG.forwardThreshold
+                        ? baseIndex + 1
+                        : baseIndex;
+                  } else if (direction < 0) {
+                    targetIndex =
+                      frac < SNAP_CONFIG.backwardThreshold
+                        ? baseIndex
+                        : baseIndex + 1;
+                  } else {
+                    targetIndex = Math.round(floatIndex);
+                  }
+
+                  return gsap.utils.clamp(0, maxIndex, targetIndex) / maxIndex;
+                },
+              },
+            },
+          },
+        );
+
+        window.addEventListener("resize", applyCarousel);
+        return () => {
+          window.removeEventListener("resize", applyCarousel);
+        };
+      },
+      { scope: trackRef },
+    );
+
+    const activeSkill =
+      SOFT_SKILLS_DATA[activeSkillIndex] ?? SOFT_SKILLS_DATA[0];
+
     return (
       <section
-        ref={ref}
+        ref={setSectionRef}
         className={twMerge(
-          "relative h-[300dvh] w-full z-20 pointer-events-none",
+          "relative h-[400dvh] w-full z-20 pointer-events-none",
           className,
         )}
         {...props}
       >
-        <div className="sticky top-0 h-dvh w-full flex flex-col items-start pt-40 sm:pt-44 md:pt-52 lg:pt-60 px-6 sm:px-10 lg:px-14 overflow-hidden">
-          {/* Carrousel Soft Skills (étape suivante) */}
+        <div className="sticky top-0 h-dvh w-full overflow-hidden">
+          {SOFT_SKILLS_DATA.map((skill, index) => (
+            <div
+              key={skill.id}
+              ref={(el) => {
+                itemRefs.current[index] = el;
+              }}
+              className="absolute bottom-[12dvh] left-1/2 origin-bottom will-change-transform"
+            >
+              {/* Halo violet sous les pieds */}
+              <svg
+                width="140"
+                height="61"
+                viewBox="0 0 140 61"
+                className="absolute bottom-[-5%] left-1/2 -translate-x-1/2 w-3/4 h-auto -z-10 opacity-50 blur-sm"
+              >
+                <path
+                  d="M67.1084 10.005C79.3735 10.1571 87.3127 14.4363 96.9971 17.3512C109.157 21.0114 128.563 22.9748 129.921 28.9112C131.289 34.8956 114.618 38.8171 102.797 42.7145C92.2735 46.1841 80.7597 48.7673 67.1084 49.6201C50.1379 50.6803 29.7605 52.7587 17.67 48.0324C5.5902 43.3102 10.5052 35.4042 14.1329 28.9112C16.9306 23.9038 25.5051 20.0596 35.2397 16.5854C44.4398 13.302 54.5964 9.84989 67.1084 10.005Z"
+                  fill="var(--secondary-base)"
+                />
+              </svg>
+
+              {/* Silhouette pleine hauteur */}
+              <div
+                ref={index === 0 ? firstItemImageRef : undefined}
+                style={index === 0 ? { visibility: "hidden" } : undefined}
+                className="relative w-[28dvh] h-[62dvh]"
+              >
+                <Image
+                  src={skill.image}
+                  alt={t(skill.titleKey)}
+                  fill
+                  priority={index === 0}
+                  sizes="(max-width: 768px) 240px, 340px"
+                  className="object-contain object-bottom"
+                />
+              </div>
+
+              {/* Label sous les pieds */}
+              <Card
+                wrapperClassName="absolute top-full left-1/2 -translate-x-1/2"
+                className="p-3 text-sm sm:text-base font-bold bg-grey-darker rounded-full before:rounded-full"
+              >
+                {t(skill.titleKey)}
+              </Card>
+            </div>
+          ))}
+
+          {/* Bulle commentaire Figma violette fixe (réécrite à chaque soft skill) */}
+          <div
+            ref={bubbleRef}
+            className="absolute bottom-[22dvh] sm:bottom-auto sm:top-[48dvh] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-[calc(50%+5dvh)] z-40 w-[230px] sm:w-[260px] opacity-0 pointer-events-none will-change-transform"
+          >
+            <Cursor color="secondary">
+              <ScrollTypewriter
+                as="p"
+                mode="change"
+                active={hasEntered}
+                changeKey={activeSkill.id}
+                charsPerSecond={130}
+                eraseCharsPerSecond={280}
+                className="min-h-[1.4em]"
+              >
+                {t.rich(activeSkill.descriptionKey, {
+                  bold: (chunks) => (
+                    <strong className="font-bold">{chunks}</strong>
+                  ),
+                })}
+              </ScrollTypewriter>
+            </Cursor>
+          </div>
         </div>
       </section>
     );

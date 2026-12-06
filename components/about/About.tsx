@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Image from "next/image";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
@@ -30,6 +30,14 @@ export default function About() {
   const scanPercentRef = useRef<HTMLSpanElement>(null);
   const section2Ref = useRef<HTMLDivElement>(null);
   const section3Ref = useRef<HTMLDivElement>(null);
+  const firstSoftSkillImgRef = useRef<HTMLDivElement>(null);
+  const carouselActiveRef = useRef(0);
+  const syncHandoffRef = useRef<() => void>(() => {});
+
+  const handleCarouselProgress = useCallback((activeIndex: number) => {
+    carouselActiveRef.current = activeIndex;
+    syncHandoffRef.current();
+  }, []);
 
   useGSAP(
     () => {
@@ -133,6 +141,19 @@ export default function About() {
       // État déterministe à deux paliers pour Hero -> Hard Skills -> Soft Skills
       const stage = { heroToHard: 0, hardToSoft: 0 };
 
+      const syncHandoff = () => {
+        const handedOff =
+          stage.hardToSoft >= 0.995 || carouselActiveRef.current > 0.005;
+        athenaWrapper.style.visibility = handedOff ? "hidden" : "visible";
+        if (firstSoftSkillImgRef.current) {
+          firstSoftSkillImgRef.current.style.visibility = handedOff
+            ? "visible"
+            : "hidden";
+        }
+      };
+
+      syncHandoffRef.current = syncHandoff;
+
       const applyAthenaTransform = () => {
         const p1 = stage.heroToHard;
         const p2 = stage.hardToSoft;
@@ -163,6 +184,7 @@ export default function About() {
         });
 
         applyScan();
+        syncHandoff();
       };
 
       applyAthenaTransform();
@@ -227,19 +249,6 @@ export default function About() {
         },
       );
 
-      // Disparition douce lors de la sortie de la Section 3 vers le Footer
-      gsap.to(athenaWrapper, {
-        opacity: 0,
-        ease: "none",
-        scrollTrigger: {
-          trigger: section3,
-          scroller: document.body,
-          start: "bottom 35%",
-          end: "bottom top",
-          scrub: 0.5,
-        },
-      });
-
       gsap.fromTo(
         scanProxy,
         { progress: 0 },
@@ -276,7 +285,7 @@ export default function About() {
       >
         <div
           ref={athenaRef}
-          className="absolute bottom-[8vh] left-0 w-full h-[70dvh] will-change-transform"
+          className="absolute bottom-[8dvh] left-0 w-full h-[70dvh] will-change-transform"
           style={{
             transformOrigin: "50% 5%",
           }}
@@ -387,7 +396,11 @@ export default function About() {
         <AboutHardSkills ref={section2Ref} />
 
         {/* ── Section 3 : Soft Skills ── */}
-        <AboutSoftSkills ref={section3Ref} />
+        <AboutSoftSkills
+          ref={section3Ref}
+          firstItemImageRef={firstSoftSkillImgRef}
+          onCarouselProgress={handleCarouselProgress}
+        />
       </div>
     </div>
   );

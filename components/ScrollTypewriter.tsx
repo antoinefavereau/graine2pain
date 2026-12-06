@@ -1,6 +1,16 @@
 "use client";
 
-import { ElementType, ReactNode, RefObject, useRef } from "react";
+import {
+  cloneElement,
+  ElementType,
+  Fragment,
+  isValidElement,
+  ReactNode,
+  RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -55,36 +65,104 @@ const jsxConverters: JSXConvertersFunction = ({ defaultConverters }) => ({
   },
 });
 
-function processChildren(children: ReactNode): ReactNode {
-  if (typeof children === "string") {
-    const parts = children.split(/(\s+)/);
-    return parts.map((part, i) => {
-      if (/^\s+$/.test(part)) {
-        return (
-          <span
-            key={i}
-            data-char
-            className="char-space inline-block whitespace-pre opacity-0"
-          >
-            {part}
-          </span>
-        );
-      }
-      if (!part) return null;
-
-      const chars = part.split("");
+function splitTextToChars(text: string): ReactNode {
+  const parts = text.split(/(\s+)/);
+  return parts.map((part, i) => {
+    if (/^\s+$/.test(part)) {
       return (
-        <span key={i} className="word inline-block">
-          {chars.map((char, j) => (
-            <span key={j} data-char className="char inline-block opacity-0">
-              {char}
-            </span>
-          ))}
+        <span
+          key={i}
+          data-char
+          className="char-space inline-block whitespace-pre opacity-0"
+        >
+          {part}
         </span>
       );
-    });
+    }
+    if (!part) return null;
+
+    const chars = part.split("");
+    return (
+      <span key={i} className="word inline-block">
+        {chars.map((char, j) => (
+          <span key={j} data-char className="char inline-block opacity-0">
+            {char}
+          </span>
+        ))}
+      </span>
+    );
+  });
+}
+
+function processChildren(children: ReactNode): ReactNode {
+  if (typeof children === "string" || typeof children === "number") {
+    return splitTextToChars(String(children));
+  }
+  if (Array.isArray(children)) {
+    return children.map((child, idx) => (
+      <Fragment key={idx}>{processChildren(child)}</Fragment>
+    ));
+  }
+  if (isValidElement<{ children?: ReactNode }>(children)) {
+    if (children.props.children !== undefined) {
+      return cloneElement(
+        children,
+        undefined,
+        processChildren(children.props.children),
+      );
+    }
+    return children;
   }
   return children;
+}
+
+function updateTypingVisuals(
+  containerEl: HTMLElement | null,
+  cursorEl: HTMLSpanElement | null,
+  charElements: NodeListOf<HTMLElement>,
+  count: number,
+): number {
+  const totalChars = charElements.length;
+  const currentCount = Math.min(totalChars, Math.max(0, Math.round(count)));
+
+  charElements.forEach((el, idx) => {
+    el.style.opacity = idx < currentCount ? "1" : "0";
+  });
+
+  if (!containerEl || !cursorEl || totalChars === 0) {
+    if (cursorEl) cursorEl.style.opacity = "0";
+    return currentCount;
+  }
+
+  const containerRect = containerEl.getBoundingClientRect();
+  if (containerRect.width === 0 && containerRect.height === 0) {
+    cursorEl.style.opacity = "0";
+    return currentCount;
+  }
+
+  const targetEl =
+    currentCount > 0
+      ? charElements[Math.min(currentCount - 1, totalChars - 1)]
+      : charElements[0];
+
+  if (targetEl) {
+    const targetRect = targetEl.getBoundingClientRect();
+    const atEnd = currentCount > 0;
+    const offsetMargin = atEnd ? 2 : 0;
+    const x =
+      (atEnd ? targetRect.right : targetRect.left) -
+      containerRect.left -
+      containerEl.clientLeft +
+      offsetMargin;
+    const y = targetRect.top - containerRect.top - containerEl.clientTop;
+    const height = targetRect.height || targetEl.offsetHeight || 24;
+
+    cursorEl.style.height = `${height}px`;
+    cursorEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    cursorEl.style.opacity = "1";
+  }
+
+  return currentCount;
 }
 
 export interface ScrollTypewriterProps {
@@ -106,6 +184,12 @@ export interface ScrollTypewriterProps {
   as?: "div" | "h1" | "h2" | "h3" | "p";
   /** Optional external ScrollTrigger element (useful inside sticky containers) */
   triggerRef?: RefObject<HTMLElement | null>;
+  /** Animation trigger mode: "scroll" (default) or "change" (retypes when changeKey changes) */
+  mode?: "scroll" | "change";
+  /** Whether typing is active in "change" mode (default true) */
+  active?: boolean;
+  /** Key identifying the current content in "change" mode */
+  changeKey?: string | number;
 }
 
 export default function ScrollTypewriter({
@@ -118,14 +202,29 @@ export default function ScrollTypewriter({
   eraseCharsPerSecond = 200,
   as = "div",
   triggerRef,
+  mode = "scroll",
+  active = true,
+  changeKey,
 }: ScrollTypewriterProps) {
   const Tag = as as ElementType;
   const container = useRef<HTMLElement>(null);
   const cursorRef = useRef<HTMLSpanElement>(null);
   const progressRef = useRef<number | null>(null);
 
+  // State & refs for "change" mode (erase -> swap -> retype on changeKey change)
+  const [displayed, setDisplayed] = useState<{
+    key: string | number | undefined;
+    node: ReactNode;
+  }>(() => ({ key: changeKey, node: children }));
+  const latestRef = useRef({ key: changeKey, node: children });
+  latestRef.current = { key: changeKey, node: children };
+  const currentCountRef = useRef(0);
+  const changeTweenRef = useRef<gsap.core.Tween | null>(null);
+
+  // Mode 1 : Scroll-driven typewriter (default)
   useGSAP(
     () => {
+      if (mode !== "scroll") return;
       if (!container.current || !cursorRef.current) return;
 
       const charElements =
@@ -138,7 +237,6 @@ export default function ScrollTypewriter({
         return;
       }
 
-      // Initialize count based on previous progress if already scrolled, or 0 if first mount
       const currentProgress = progressRef.current ?? 0;
       const initialCount =
         currentProgress >= 1
@@ -150,48 +248,9 @@ export default function ScrollTypewriter({
       const proxy = { count: initialCount };
 
       const updateTypingCount = (count: number) => {
-        const currentCount = Math.min(
-          totalChars,
-          Math.max(0, Math.round(count)),
-        );
-
-        charElements.forEach((el, idx) => {
-          el.style.opacity = idx < currentCount ? "1" : "0";
-        });
-
-        if (!container.current || !cursor) return;
-
-        const containerRect = container.current.getBoundingClientRect();
-        if (containerRect.width === 0 && containerRect.height === 0) {
-          cursor.style.opacity = "0";
-          return;
-        }
-
-        const targetEl =
-          currentCount > 0
-            ? charElements[Math.min(currentCount - 1, totalChars - 1)]
-            : charElements[0];
-
-        if (targetEl) {
-          const targetRect = targetEl.getBoundingClientRect();
-          const atEnd = currentCount > 0;
-          const offsetMargin = atEnd ? 2 : 0;
-          const x =
-            (atEnd ? targetRect.right : targetRect.left) -
-            containerRect.left -
-            container.current.clientLeft +
-            offsetMargin;
-          const y =
-            targetRect.top - containerRect.top - container.current.clientTop;
-          const height = targetRect.height || targetEl.offsetHeight || 24;
-
-          cursor.style.height = `${height}px`;
-          cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-          cursor.style.opacity = "1";
-        }
+        updateTypingVisuals(container.current, cursor, charElements, count);
       };
 
-      // Set initial count
       updateTypingCount(initialCount);
 
       const animateToTarget = (target: number) => {
@@ -247,7 +306,6 @@ export default function ScrollTypewriter({
         },
       });
 
-      // Synchronize immediately if ScrollTrigger calculated progress
       if (progressRef.current === null) {
         progressRef.current = st.progress;
         const target =
@@ -276,6 +334,7 @@ export default function ScrollTypewriter({
     {
       scope: container,
       dependencies: [
+        mode,
         children,
         content,
         start,
@@ -287,12 +346,161 @@ export default function ScrollTypewriter({
     },
   );
 
+  // Mode 2a : Locale or prop update on same changeKey -> preserve reveal without replaying
+  useEffect(() => {
+    if (mode !== "change") return;
+    if (displayed.key === changeKey && displayed.node !== children) {
+      if (currentCountRef.current > 0) {
+        currentCountRef.current = Infinity;
+      }
+      setDisplayed({ key: changeKey, node: children });
+    }
+  }, [mode, children, changeKey, displayed.key, displayed.node]);
+
+  // Mode 2b : changeKey switched -> erase current text, then swap to new content
+  useEffect(() => {
+    if (mode !== "change") return;
+    if (displayed.key === changeKey) return;
+
+    changeTweenRef.current?.kill();
+    changeTweenRef.current = null;
+
+    if (!active || !container.current || !cursorRef.current) {
+      currentCountRef.current = 0;
+      setDisplayed(latestRef.current);
+      return;
+    }
+
+    const containerEl = container.current;
+    const cursorEl = cursorRef.current;
+    const charElements =
+      containerEl.querySelectorAll<HTMLElement>("[data-char]");
+    const startCount = Math.min(charElements.length, currentCountRef.current);
+
+    if (startCount <= 0) {
+      currentCountRef.current = 0;
+      setDisplayed(latestRef.current);
+      return;
+    }
+
+    const proxy = { count: startCount };
+    const duration = Math.min(
+      0.35,
+      Math.max(0.06, startCount / eraseCharsPerSecond),
+    );
+
+    changeTweenRef.current = gsap.to(proxy, {
+      count: 0,
+      duration,
+      ease: "none",
+      onUpdate: () => {
+        currentCountRef.current = updateTypingVisuals(
+          containerEl,
+          cursorEl,
+          charElements,
+          proxy.count,
+        );
+      },
+      onComplete: () => {
+        changeTweenRef.current = null;
+        currentCountRef.current = 0;
+        setDisplayed(latestRef.current);
+      },
+    });
+  }, [mode, changeKey, active, eraseCharsPerSecond, displayed.key]);
+
+  // Mode 2c : Type in displayed text when active and matching latest key
+  useEffect(() => {
+    if (mode !== "change") return;
+    if (!container.current || !cursorRef.current) return;
+
+    const containerEl = container.current;
+    const cursorEl = cursorRef.current;
+    const charElements =
+      containerEl.querySelectorAll<HTMLElement>("[data-char]");
+    const totalChars = charElements.length;
+
+    if (!active) {
+      updateTypingVisuals(containerEl, cursorEl, charElements, 0);
+      return;
+    }
+
+    if (displayed.key !== latestRef.current.key) return;
+
+    if (totalChars === 0) {
+      cursorEl.style.opacity = "0";
+      return;
+    }
+
+    if (currentCountRef.current >= totalChars) {
+      currentCountRef.current = totalChars;
+      updateTypingVisuals(containerEl, cursorEl, charElements, totalChars);
+      return;
+    }
+
+    changeTweenRef.current?.kill();
+    const proxy = { count: 0 };
+    updateTypingVisuals(containerEl, cursorEl, charElements, 0);
+
+    const duration = Math.min(
+      0.85,
+      Math.max(0.15, totalChars / charsPerSecond),
+    );
+
+    changeTweenRef.current = gsap.to(proxy, {
+      count: totalChars,
+      duration,
+      ease: "none",
+      onUpdate: () => {
+        currentCountRef.current = updateTypingVisuals(
+          containerEl,
+          cursorEl,
+          charElements,
+          proxy.count,
+        );
+      },
+      onComplete: () => {
+        changeTweenRef.current = null;
+        currentCountRef.current = totalChars;
+      },
+    });
+  }, [mode, displayed, active, charsPerSecond]);
+
+  // Mode 2d : Reposition cursor on resize and clean up active tween on unmount
+  useEffect(() => {
+    if (mode !== "change") return;
+
+    const handleResize = () => {
+      if (!container.current || !cursorRef.current) return;
+      const charElements =
+        container.current.querySelectorAll<HTMLElement>("[data-char]");
+      updateTypingVisuals(
+        container.current,
+        cursorRef.current,
+        charElements,
+        currentCountRef.current,
+      );
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      changeTweenRef.current?.kill();
+      changeTweenRef.current = null;
+    };
+  }, [mode]);
+
+  const bodyNode =
+    mode === "change"
+      ? processChildren(displayed.node)
+      : processChildren(children);
+
   return (
     <Tag ref={container} className={`relative ${className}`}>
       {content ? (
         <RichText data={content} converters={jsxConverters} />
       ) : (
-        processChildren(children)
+        bodyNode
       )}
       <span
         ref={cursorRef}
