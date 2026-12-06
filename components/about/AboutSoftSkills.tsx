@@ -5,6 +5,7 @@ import {
   HTMLAttributes,
   RefObject,
   useCallback,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -25,6 +26,7 @@ interface SoftSkillItem {
   image: string;
   titleKey: string;
   descriptionKey: string;
+  cursorOffset: { x: number; y: number };
 }
 
 const SOFT_SKILLS_DATA: SoftSkillItem[] = [
@@ -33,24 +35,28 @@ const SOFT_SKILLS_DATA: SoftSkillItem[] = [
     image: "/images/soft-skills/minutieuse.png",
     titleKey: "softSkills.minutieuse.title",
     descriptionKey: "softSkills.minutieuse.description",
+    cursorOffset: { x: 0, y: 0 },
   },
   {
     id: "empathique",
     image: "/images/soft-skills/empathique.png",
     titleKey: "softSkills.empathique.title",
     descriptionKey: "softSkills.empathique.description",
+    cursorOffset: { x: 26, y: -42 },
   },
   {
     id: "curieuse",
     image: "/images/soft-skills/curieuse.png",
     titleKey: "softSkills.curieuse.title",
     descriptionKey: "softSkills.curieuse.description",
+    cursorOffset: { x: -16, y: 24 },
   },
   {
     id: "proactive",
     image: "/images/soft-skills/proactive.png",
     titleKey: "softSkills.proactive.title",
     descriptionKey: "softSkills.proactive.description",
+    cursorOffset: { x: 34, y: -22 },
   },
 ];
 
@@ -90,6 +96,8 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
     const t = useTranslations("About");
     const trackRef = useRef<HTMLDivElement>(null);
     const bubbleRef = useRef<HTMLDivElement>(null);
+    const cursorTargetRef = useRef<HTMLDivElement>(null);
+    const cursorIdleRef = useRef<HTMLDivElement>(null);
     const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
     const onProgressRef = useRef(onCarouselProgress);
     onProgressRef.current = onCarouselProgress;
@@ -98,6 +106,8 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
     const activeSkillIndexRef = useRef(0);
     const [hasEntered, setHasEntered] = useState(false);
     const hasEnteredRef = useRef(false);
+    const hasInitializedCursorRef = useRef(false);
+    const glideTlRef = useRef<gsap.core.Timeline | null>(null);
 
     const setSectionRef = useCallback(
       (node: HTMLDivElement | null) => {
@@ -150,8 +160,13 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
 
           const bubble = bubbleRef.current;
           if (bubble) {
-            bubble.style.opacity = String(entry);
-            bubble.style.transform = `translate3d(0, ${(1 - entry) * 14}px, 0)`;
+            const easedEntry = 1 - Math.pow(1 - entry, 3);
+            const isMobile = vw < 640;
+            const entryX = (1 - easedEntry) * (isMobile ? 48 : 110);
+            const entryY = (1 - easedEntry) * (isMobile ? 28 : 54);
+            const entryScale = 0.92 + easedEntry * 0.08;
+            bubble.style.opacity = String(Math.min(1, entry * 1.4));
+            bubble.style.transform = `translate3d(${entryX}px, ${entryY}px, 0) scale(${entryScale})`;
             bubble.style.pointerEvents = entry > 0.3 ? "auto" : "none";
           }
 
@@ -261,6 +276,91 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
       { scope: trackRef },
     );
 
+    // Déplacement courbe du curseur vers un nouveau point d'ancrage à chaque soft skill
+    useEffect(() => {
+      const target = cursorTargetRef.current;
+      if (!target) return;
+
+      if (!hasInitializedCursorRef.current) {
+        hasInitializedCursorRef.current = true;
+        return;
+      }
+
+      const skill = SOFT_SKILLS_DATA[activeSkillIndex] ?? SOFT_SKILLS_DATA[0];
+      const scale = window.innerWidth < 640 ? 0.35 : 1;
+      const targetX = skill.cursorOffset.x * scale;
+      const targetY = skill.cursorOffset.y * scale;
+
+      glideTlRef.current?.kill();
+
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        gsap.set(target, { x: targetX, y: targetY });
+        return;
+      }
+
+      const tl = gsap.timeline();
+      tl.to(target, { x: targetX, duration: 0.65, ease: "power3.out" }, 0).to(
+        target,
+        { y: targetY, duration: 0.72, ease: "power2.out" },
+        0,
+      );
+
+      glideTlRef.current = tl;
+
+      return () => {
+        tl.kill();
+      };
+    }, [activeSkillIndex]);
+
+    // Micro-dérive organique et irrégulière façon main humaine au repos
+    useEffect(() => {
+      const idle = cursorIdleRef.current;
+      if (!idle || !hasEntered) return;
+
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+      }
+
+      let activeDelay: gsap.core.Tween | null = null;
+      let activeTl: gsap.core.Timeline | null = null;
+      let isDisposed = false;
+
+      const scheduleDrift = () => {
+        if (isDisposed) return;
+        const pause = gsap.utils.random(0.9, 2.2);
+        activeDelay = gsap.delayedCall(pause, () => {
+          if (isDisposed) return;
+          const isMobile = window.innerWidth < 640;
+          const nextX = gsap.utils.random(
+            isMobile ? -6 : -16,
+            isMobile ? 6 : 16,
+          );
+          const nextY = gsap.utils.random(
+            isMobile ? -5 : -11,
+            isMobile ? 5 : 11,
+          );
+          const duration = gsap.utils.random(0.55, 1.15);
+
+          activeTl = gsap.timeline({ onComplete: scheduleDrift });
+          activeTl
+            .to(idle, { x: nextX, duration, ease: "power2.inOut" }, 0)
+            .to(
+              idle,
+              { y: nextY, duration: duration * 1.08, ease: "sine.inOut" },
+              0,
+            );
+        });
+      };
+
+      scheduleDrift();
+
+      return () => {
+        isDisposed = true;
+        activeDelay?.kill();
+        activeTl?.kill();
+      };
+    }, [hasEntered]);
+
     const activeSkill =
       SOFT_SKILLS_DATA[activeSkillIndex] ?? SOFT_SKILLS_DATA[0];
 
@@ -326,23 +426,30 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
             ref={bubbleRef}
             className="absolute bottom-[22dvh] sm:bottom-auto sm:top-[48dvh] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-[calc(50%+5dvh)] z-40 w-[230px] sm:w-[260px] opacity-0 pointer-events-none will-change-transform"
           >
-            <Cursor color="secondary">
-              <ScrollTypewriter
-                as="p"
-                mode="change"
-                active={hasEntered}
-                changeKey={activeSkill.id}
-                charsPerSecond={130}
-                eraseCharsPerSecond={280}
-                className="min-h-[1.4em]"
-              >
-                {t.rich(activeSkill.descriptionKey, {
-                  bold: (chunks) => (
-                    <strong className="font-bold">{chunks}</strong>
-                  ),
-                })}
-              </ScrollTypewriter>
-            </Cursor>
+            <div
+              ref={cursorTargetRef}
+              className="will-change-transform origin-top-left"
+            >
+              <div ref={cursorIdleRef} className="will-change-transform">
+                <Cursor color="secondary">
+                  <ScrollTypewriter
+                    as="p"
+                    mode="change"
+                    active={hasEntered}
+                    changeKey={activeSkill.id}
+                    charsPerSecond={130}
+                    eraseCharsPerSecond={280}
+                    className="min-h-[1.4em]"
+                  >
+                    {t.rich(activeSkill.descriptionKey, {
+                      bold: (chunks) => (
+                        <strong className="font-bold">{chunks}</strong>
+                      ),
+                    })}
+                  </ScrollTypewriter>
+                </Cursor>
+              </div>
+            </div>
           </div>
         </div>
       </section>
