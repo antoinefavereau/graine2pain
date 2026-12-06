@@ -254,7 +254,6 @@ export default function About() {
           className="absolute top-0 left-1/2 pointer-events-none opacity-0 will-change-transform"
         >
           <div className="relative w-full">
-            <div className="absolute bottom-full inset-x-0 h-10 bg-linear-to-t from-primary-base/20 to-transparent" />
             <div className="absolute bottom-full inset-x-0 flex items-center justify-between pb-1.5 text-xs sm:text-sm font-medium text-primary-base">
               <span className="grid">
                 <span
