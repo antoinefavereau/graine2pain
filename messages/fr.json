@@ -62,25 +62,25 @@
       },
       "empathique": {
         "title": "Empathique",
-        "description": "À <bold>l'écoute des utilisateurs</bold> et des équipes, j'accorde une attention particulière aux <bold>besoins réels</bold> pour concevoir des expériences justes.",
+        "description": "Accordent beaucoup d'importance à <bold>l'empathie</bold>, à <bold>l'harmonie sociale</bold> et à la <bold>coopération</bold>.",
         "mbtiLeft": "Sensible",
         "mbtiRight": "Rationnelle"
       },
       "curieuse": {
         "title": "Curieuse",
-        "description": "Toujours en <bold>veille design et tech</bold>, j'explore de nouveaux usages et outils pour <bold>enrichir mes solutions</bold> au quotidien.",
+        "description": "Très <bold>imaginatives</bold>, <bold>ouvertes d'esprit</bold> et <bold>curieuses</bold>. Appréciant <bold>l'originalité</bold> et se concentre sur les <bold>significations cachées</bold> et la <bold>vision long terme</bold>.",
         "mbtiLeft": "Intuitive",
         "mbtiRight": "Observatrice"
       },
       "ecouteActive": {
         "title": "Écoute active",
-        "description": "Calme et attentive, je privilégie <bold>l'observation et la réflexion</bold> pour capter les nuances et <bold>comprendre en profondeur</bold> chaque besoin.",
+        "description": "Tendance à préférer des interactions sociales peu fréquentes, mais <bold>riches et significatives</bold>.",
         "mbtiLeft": "Introvertie",
         "mbtiRight": "Extravertie"
       },
       "proactive": {
         "title": "Proactive",
-        "description": "Force de proposition, j'anticipe les <bold>points de friction</bold> et prends l'initiative pour <bold>faire avancer les projets</bold> efficacement.",
+        "description": "Tendent à être axées sur la <bold>réussite</bold>, <bold>perfectionnistes</bold> et désireuses de <bold>s'améliorer</bold>. <bold>Conscientes d'elles-mêmes</bold> et <bold>sensibles au stress</bold>.",
         "mbtiLeft": "Agitée",
         "mbtiRight": "Sûre de soi"
       }

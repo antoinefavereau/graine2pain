@@ -62,25 +62,25 @@
       },
       "empathique": {
         "title": "Empathetic",
-        "description": "<bold>Attentive to users</bold> and teams alike, I focus closely on <bold>real needs</bold> to craft thoughtful, balanced experiences.",
+        "description": "Placing great importance on <bold>empathy</bold>, <bold>social harmony</bold>, and <bold>cooperation</bold>.",
         "mbtiLeft": "Sensitive",
         "mbtiRight": "Rational"
       },
       "curieuse": {
         "title": "Curious",
-        "description": "Always <bold>exploring design and tech</bold>, I test new patterns and tools to <bold>enrich my solutions</bold> every day.",
+        "description": "Very <bold>imaginative</bold>, <bold>open-minded</bold>, and <bold>curious</bold>. Valuing <bold>originality</bold> and focusing on <bold>hidden meanings</bold> and <bold>long-term vision</bold>.",
         "mbtiLeft": "Intuitive",
         "mbtiRight": "Observant"
       },
       "ecouteActive": {
         "title": "Active Listening",
-        "description": "Calm and attentive, I favor <bold>observation and reflection</bold> to pick up subtle nuances and <bold>deeply understand</bold> every need.",
+        "description": "Tending to prefer fewer, yet <bold>deep and meaningful</bold> social interactions.",
         "mbtiLeft": "Introverted",
         "mbtiRight": "Extraverted"
       },
       "proactive": {
         "title": "Proactive",
-        "description": "Solution-oriented, I anticipate <bold>friction points</bold> and take initiative to <bold>move projects forward</bold> smoothly.",
+        "description": "Tending to be <bold>success-driven</bold>, <bold>perfectionistic</bold>, and eager to <bold>improve</bold>. <bold>Self-conscious</bold> and <bold>sensitive to stress</bold>.",
         "mbtiLeft": "Turbulent",
         "mbtiRight": "Assertive"
       }
