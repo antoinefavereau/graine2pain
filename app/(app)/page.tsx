@@ -5,7 +5,7 @@ import About from "@/components/about/About";
 export async function generateMetadata() {
   const t = await getTranslations("About");
   return {
-    title: `${t("title")} — Athéna Moreau`,
+    title: `${t("title")} - Athéna Moreau`,
     description: t("description"),
   };
 }
