@@ -10,7 +10,7 @@ const COLOR_STYLES: Record<CursorColor, { fill: string; surface: string }> = {
   },
   secondary: {
     fill: "var(--secondary-base)",
-    surface: "bg-secondary-base text-grey-lighter",
+    surface: "bg-secondary-base text-grey-white",
   },
 };
 
