@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import BackgroundGlow from "@/components/BackgroundGlow";
 import Footer from "@/components/Footer";
 import About from "@/components/about/About";
 
@@ -12,12 +13,17 @@ export async function generateMetadata() {
 
 export default async function AboutPage() {
   return (
-    <div className="relative flex flex-col justify-between overflow-x-clip">
+    <BackgroundGlow
+      scrub
+      position="bottom"
+      sectionColors={["none", "primary", "secondary"]}
+      className="flex flex-col justify-between overflow-x-clip"
+    >
       <main className="w-full">
         <About />
       </main>
 
       <Footer />
-    </div>
+    </BackgroundGlow>
   );
 }

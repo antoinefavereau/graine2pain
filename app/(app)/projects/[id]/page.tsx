@@ -4,7 +4,7 @@ import type { Project } from "@/types/Project";
 import BlockRenderer from "@/components/projects/blocks/BlockRenderer";
 import ProjectHero from "@/components/projects/ProjectHero";
 import OtherProjectsCarousel from "@/components/projects/OtherProjectsCarousel";
-import ProjectBackgroundGlow from "@/components/projects/ProjectBackgroundGlow";
+import BackgroundGlow from "@/components/BackgroundGlow";
 import { safePayloadFind } from "@/lib/payload";
 import Footer from "@/components/Footer";
 import { getLocale } from "next-intl/server";
@@ -41,7 +41,7 @@ export default async function ProjectPage({
   );
 
   return (
-    <ProjectBackgroundGlow>
+    <BackgroundGlow>
       <ProjectHero project={project} />
       {project.blocks &&
         project.blocks.length > 0 &&
@@ -50,6 +50,6 @@ export default async function ProjectPage({
         ))}
       <OtherProjectsCarousel projects={otherProjects} />
       <Footer />
-    </ProjectBackgroundGlow>
+    </BackgroundGlow>
   );
 }
