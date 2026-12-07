@@ -64,7 +64,18 @@ export default function About() {
       // Position de départ dans le Hero (décalée sur la droite)
       const getInitialXVw = () => {
         if (window.innerWidth >= 1024) return 24.5;
-        return 22;
+        if (window.innerWidth >= 768) return 22;
+        return 29;
+      };
+
+      const getInitialHeightDvh = () => {
+        if (window.innerWidth >= 768) return 70;
+        return 50;
+      };
+
+      const getBaseBottomDvh = () => {
+        if (window.innerWidth >= 768) return 8;
+        return 28;
       };
 
       // Effet de scan laser sur toute la durée de la Section 2 (Hard Skills)
@@ -153,12 +164,18 @@ export default function About() {
           p2,
         );
         const heightDvh = gsap.utils.interpolate(
-          gsap.utils.interpolate(70, 60, p1),
+          gsap.utils.interpolate(getInitialHeightDvh(), 60, p1),
           60,
           p2,
         );
+        const baseBottomDvh = getBaseBottomDvh();
+        const targetBottomDvh = gsap.utils.interpolate(
+          gsap.utils.interpolate(baseBottomDvh, 8, p1),
+          19,
+          p2,
+        );
         const yPx =
-          (gsap.utils.interpolate(0, -11, p2) / 100) * window.innerHeight;
+          ((baseBottomDvh - targetBottomDvh) / 100) * window.innerHeight;
         const realScale = gsap.utils.interpolate(1.35, 1, p2);
 
         gsap.set(athenaWrapper, {
@@ -261,11 +278,11 @@ export default function About() {
       {/* ── Illustration 3D d'Athéna + barre de scan (Partagées & animées au scroll) ── */}
       <div
         ref={athenaWrapperRef}
-        className="fixed inset-0 select-none pointer-events-none z-10 will-change-transform translate-x-[22vw] lg:translate-x-[24.5vw]"
+        className="fixed inset-0 select-none pointer-events-none z-10 will-change-transform translate-x-[29vw] md:translate-x-[22vw] lg:translate-x-[24.5vw]"
       >
         <div
           ref={athenaRef}
-          className="absolute bottom-[8dvh] left-0 w-full h-[70dvh] will-change-transform"
+          className="absolute bottom-[28dvh] md:bottom-[8dvh] left-0 w-full h-[50dvh] md:h-[70dvh] will-change-transform"
           style={{
             transformOrigin: "50% 5%",
           }}

@@ -107,7 +107,7 @@ export default function AboutHero() {
       {/* Card superposée en bas d'Athéna */}
       <div
         ref={cardRef}
-        className="absolute bottom-12 sm:bottom-16 ms-4 right-4 sm:right-12 md:right-16 lg:right-28 max-w-sm sm:max-w-md lg:max-w-lg will-change-transform z-20"
+        className="absolute bottom-12 sm:bottom-16 ms-4 right-4 sm:right-12 md:right-16 lg:right-28 max-w-md sm:max-w-lg lg:max-w-xl will-change-transform z-20"
       >
         <Card className="p-6 flex flex-col gap-2">
           <h3 className="text-lg sm:text-xl font-bold text-grey-lighter">
