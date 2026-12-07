@@ -607,7 +607,10 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                     width="140"
                     height="61"
                     viewBox="0 0 140 61"
-                    className="absolute bottom-[-5%] left-1/2 -translate-x-1/2 w-3/4 h-auto -z-10 opacity-50 blur-sm"
+                    className={twMerge(
+                      "absolute bottom-[-5%] left-1/2 -translate-x-1/2 w-3/4 h-auto -z-10 blur-sm transition-opacity duration-300",
+                      index === activeSkillIndex ? "opacity-50" : "opacity-0",
+                    )}
                   >
                     <path
                       d="M67.1084 10.005C79.3735 10.1571 87.3127 14.4363 96.9971 17.3512C109.157 21.0114 128.563 22.9748 129.921 28.9112C131.289 34.8956 114.618 38.8171 102.797 42.7145C92.2735 46.1841 80.7597 48.7673 67.1084 49.6201C50.1379 50.6803 29.7605 52.7587 17.67 48.0324C5.5902 43.3102 10.5052 35.4042 14.1329 28.9112C16.9306 23.9038 25.5051 20.0596 35.2397 16.5854C44.4398 13.302 54.5964 9.84989 67.1084 10.005Z"
