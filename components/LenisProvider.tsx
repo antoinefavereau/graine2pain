@@ -37,28 +37,7 @@ export default function LenisProvider({
     gsap.ticker.add(updateTicker);
     gsap.ticker.lagSmoothing(0);
 
-    // === 2. Configurer scrollerProxy pour GSAP ScrollTrigger ===
-    ScrollTrigger.scrollerProxy(document.body, {
-      scrollTop(value) {
-        if (typeof value === "number") {
-          lenis.scrollTo(value, { immediate: true });
-        }
-        return lenis.scroll;
-      },
-
-      getBoundingClientRect() {
-        return {
-          top: 0,
-          left: 0,
-          width: window.innerWidth,
-          height: window.innerHeight,
-        };
-      },
-      // Permet de gérer le pinning
-      pinType: document.body.style.transform ? "transform" : "fixed",
-    });
-
-    // À chaque scroll de Lenis, on informe ScrollTrigger
+    // === 2. Synchroniser les mises à jour ScrollTrigger avec Lenis ===
     const updateScrollTrigger = () => {
       ScrollTrigger.update();
     };
