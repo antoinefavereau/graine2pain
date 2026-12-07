@@ -30,6 +30,7 @@
     "avatarAlt": "Avatar 3D d'Athéna Moreau",
     "skillsTitle": "Compétences",
     "skillsSubtitle": "Analyse Hardskills",
+    "skillsSubtitleSoft": "Analyse Softskills",
     "hardSkills": {
       "softwareTitle": "Logiciels principaux",
       "creativity": "Créativité",

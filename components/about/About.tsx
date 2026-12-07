@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { CSSProperties, useRef, useState } from "react";
 import Image from "next/image";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
@@ -19,6 +19,7 @@ gsap.registerPlugin(ScrollTrigger);
 export default function About() {
   const t = useTranslations("About");
   const [isScanning, setIsScanning] = useState(false);
+  const skillsHeaderRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const athenaWrapperRef = useRef<HTMLDivElement>(null);
   const athenaRef = useRef<HTMLDivElement>(null);
@@ -176,6 +177,14 @@ export default function About() {
 
         applyScan();
         syncHandoff();
+
+        if (skillsHeaderRef.current) {
+          const secondaryPct = (rawP2 * 100).toFixed(1);
+          skillsHeaderRef.current.style.setProperty(
+            "--skills-accent",
+            `color-mix(in srgb, var(--secondary-base) ${secondaryPct}%, var(--primary-base))`,
+          );
+        }
       };
 
       // Transitions synchronisées 1:1 avec Lenis (zéro inertie GSAP pour éviter toute désync avec sticky)
@@ -333,9 +342,14 @@ export default function About() {
 
       {/* ── Sections 2 & 3 : Compétences (Hard Skills + Soft Skills) avec titre sticky partagé ── */}
       <div className="relative w-full">
-        <div className="sticky top-0 h-dvh mb-[-100dvh] z-30 w-full pointer-events-none flex flex-col items-start gap-2 md:gap-4 pt-12 sm:pt-14 md:pt-16 px-6 sm:px-10 lg:px-14">
+        <div
+          ref={skillsHeaderRef}
+          style={{ "--skills-accent": "var(--primary-base)" } as CSSProperties}
+          className="sticky top-0 h-dvh mb-[-100dvh] z-30 w-full pointer-events-none flex flex-col items-start gap-2 md:gap-4 pt-12 sm:pt-14 md:pt-16 px-6 sm:px-10 lg:px-14"
+        >
           <FigmaEditCard
             color="primary"
+            borderColor="var(--skills-accent)"
             className="px-3"
             showBorder
             showCorners
@@ -350,7 +364,10 @@ export default function About() {
               {t("skillsTitle")}
             </ScrollTypewriter>
           </FigmaEditCard>
-          <p className="text-sm sm:text-lg md:text-xl text-primary-base">
+          <p
+            style={{ color: "var(--skills-accent)" }}
+            className="text-sm sm:text-lg md:text-xl text-primary-base"
+          >
             {t("skillsSubtitle")}
           </p>
         </div>
