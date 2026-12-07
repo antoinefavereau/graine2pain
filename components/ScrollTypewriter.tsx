@@ -8,6 +8,7 @@ import {
   ReactNode,
   RefObject,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -21,6 +22,9 @@ import {
 } from "@payloadcms/richtext-lexical/react";
 
 gsap.registerPlugin(ScrollTrigger);
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const jsxConverters: JSXConvertersFunction = ({ defaultConverters }) => ({
   ...defaultConverters,
@@ -116,11 +120,50 @@ function processChildren(children: ReactNode): ReactNode {
   return children;
 }
 
+function extractCharTokens(node: ReactNode, out: string[] = []): string[] {
+  if (typeof node === "string" || typeof node === "number") {
+    const parts = String(node).split(/(\s+)/);
+    for (const part of parts) {
+      if (!part) continue;
+      if (/^\s+$/.test(part)) {
+        out.push(part);
+      } else {
+        out.push(...part.split(""));
+      }
+    }
+    return out;
+  }
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      extractCharTokens(child, out);
+    }
+    return out;
+  }
+  if (isValidElement<{ children?: ReactNode }>(node)) {
+    if (node.props.children !== undefined) {
+      extractCharTokens(node.props.children, out);
+    }
+  }
+  return out;
+}
+
+function getCommonPrefixLength(a: ReactNode, b: ReactNode): number {
+  const tokensA = extractCharTokens(a);
+  const tokensB = extractCharTokens(b);
+  const limit = Math.min(tokensA.length, tokensB.length);
+  let i = 0;
+  while (i < limit && tokensA[i] === tokensB[i]) {
+    i++;
+  }
+  return i;
+}
+
 function updateTypingVisuals(
   containerEl: HTMLElement | null,
   cursorEl: HTMLSpanElement | null,
   charElements: NodeListOf<HTMLElement>,
   count: number,
+  showCursor = true,
 ): number {
   const totalChars = charElements.length;
   const currentCount = Math.min(totalChars, Math.max(0, Math.round(count)));
@@ -130,13 +173,13 @@ function updateTypingVisuals(
   });
 
   if (!containerEl || !cursorEl || totalChars === 0) {
-    if (cursorEl) cursorEl.style.opacity = "0";
+    if (cursorEl) cursorEl.style.visibility = "hidden";
     return currentCount;
   }
 
   const containerRect = containerEl.getBoundingClientRect();
   if (containerRect.width === 0 && containerRect.height === 0) {
-    cursorEl.style.opacity = "0";
+    cursorEl.style.visibility = "hidden";
     return currentCount;
   }
 
@@ -159,7 +202,7 @@ function updateTypingVisuals(
 
     cursorEl.style.height = `${height}px`;
     cursorEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    cursorEl.style.opacity = "1";
+    cursorEl.style.visibility = showCursor ? "visible" : "hidden";
   }
 
   return currentCount;
@@ -190,6 +233,12 @@ export interface ScrollTypewriterProps {
   active?: boolean;
   /** Key identifying the current content in "change" mode */
   changeKey?: string | number;
+  /** Hide the blinking cursor before typing starts and once all characters are revealed */
+  hideCursorOnComplete?: boolean;
+  /** Delay in ms before hiding the cursor after typing completes when hideCursorOnComplete is true */
+  cursorHideDelay?: number;
+  /** Whether to animate typing on initial mount in "change" mode (default true) */
+  animateOnMount?: boolean;
 }
 
 export default function ScrollTypewriter({
@@ -205,6 +254,9 @@ export default function ScrollTypewriter({
   mode = "scroll",
   active = true,
   changeKey,
+  hideCursorOnComplete = false,
+  cursorHideDelay = 0,
+  animateOnMount = true,
 }: ScrollTypewriterProps) {
   const Tag = as as ElementType;
   const container = useRef<HTMLElement>(null);
@@ -218,8 +270,32 @@ export default function ScrollTypewriter({
   }>(() => ({ key: changeKey, node: children }));
   const latestRef = useRef({ key: changeKey, node: children });
   latestRef.current = { key: changeKey, node: children };
-  const currentCountRef = useRef(0);
+  const currentCountRef = useRef(animateOnMount ? 0 : Infinity);
   const changeTweenRef = useRef<gsap.core.Tween | null>(null);
+  const cursorHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isCursorActiveRef = useRef(!hideCursorOnComplete);
+
+  const clearCursorHideTimer = () => {
+    if (cursorHideTimerRef.current) {
+      clearTimeout(cursorHideTimerRef.current);
+      cursorHideTimerRef.current = null;
+    }
+  };
+
+  const scheduleCursorHide = (cursorEl: HTMLSpanElement) => {
+    clearCursorHideTimer();
+    if (!hideCursorOnComplete) return;
+    if (cursorHideDelay <= 0) {
+      isCursorActiveRef.current = false;
+      cursorEl.style.visibility = "hidden";
+      return;
+    }
+    cursorHideTimerRef.current = setTimeout(() => {
+      cursorHideTimerRef.current = null;
+      isCursorActiveRef.current = false;
+      cursorEl.style.visibility = "hidden";
+    }, cursorHideDelay);
+  };
 
   // Mode 1 : Scroll-driven typewriter (default)
   useGSAP(
@@ -233,7 +309,7 @@ export default function ScrollTypewriter({
       const cursor = cursorRef.current;
 
       if (totalChars === 0) {
-        cursor.style.opacity = "0";
+        cursor.style.visibility = "hidden";
         return;
       }
 
@@ -248,7 +324,15 @@ export default function ScrollTypewriter({
       const proxy = { count: initialCount };
 
       const updateTypingCount = (count: number) => {
-        updateTypingVisuals(container.current, cursor, charElements, count);
+        const showCursor =
+          !hideCursorOnComplete || (count > 0 && count < totalChars);
+        updateTypingVisuals(
+          container.current,
+          cursor,
+          charElements,
+          count,
+          showCursor,
+        );
       };
 
       updateTypingCount(initialCount);
@@ -342,6 +426,7 @@ export default function ScrollTypewriter({
         charsPerSecond,
         eraseCharsPerSecond,
         triggerRef,
+        hideCursorOnComplete,
       ],
     },
   );
@@ -364,8 +449,10 @@ export default function ScrollTypewriter({
 
     changeTweenRef.current?.kill();
     changeTweenRef.current = null;
+    clearCursorHideTimer();
 
     if (!active || !container.current || !cursorRef.current) {
+      isCursorActiveRef.current = !hideCursorOnComplete;
       currentCountRef.current = 0;
       setDisplayed(latestRef.current);
       return;
@@ -376,21 +463,28 @@ export default function ScrollTypewriter({
     const charElements =
       containerEl.querySelectorAll<HTMLElement>("[data-char]");
     const startCount = Math.min(charElements.length, currentCountRef.current);
+    const commonPrefix = getCommonPrefixLength(
+      displayed.node,
+      latestRef.current.node,
+    );
+    const targetEraseCount = Math.min(startCount, commonPrefix);
 
-    if (startCount <= 0) {
-      currentCountRef.current = 0;
+    if (startCount <= targetEraseCount) {
+      currentCountRef.current = targetEraseCount;
       setDisplayed(latestRef.current);
       return;
     }
 
+    isCursorActiveRef.current = true;
+    const charsToErase = startCount - targetEraseCount;
     const proxy = { count: startCount };
     const duration = Math.min(
-      0.35,
-      Math.max(0.06, startCount / eraseCharsPerSecond),
+      0.6,
+      Math.max(0.06, charsToErase / eraseCharsPerSecond),
     );
 
     changeTweenRef.current = gsap.to(proxy, {
-      count: 0,
+      count: targetEraseCount,
       duration,
       ease: "none",
       onUpdate: () => {
@@ -399,18 +493,27 @@ export default function ScrollTypewriter({
           cursorEl,
           charElements,
           proxy.count,
+          true,
         );
       },
       onComplete: () => {
         changeTweenRef.current = null;
-        currentCountRef.current = 0;
+        currentCountRef.current = targetEraseCount;
         setDisplayed(latestRef.current);
       },
     });
-  }, [mode, changeKey, active, eraseCharsPerSecond, displayed.key]);
+  }, [
+    mode,
+    changeKey,
+    active,
+    eraseCharsPerSecond,
+    displayed.key,
+    displayed.node,
+    hideCursorOnComplete,
+  ]);
 
   // Mode 2c : Type in displayed text when active and matching latest key
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (mode !== "change") return;
     if (!container.current || !cursorRef.current) return;
 
@@ -421,30 +524,51 @@ export default function ScrollTypewriter({
     const totalChars = charElements.length;
 
     if (!active) {
-      updateTypingVisuals(containerEl, cursorEl, charElements, 0);
+      clearCursorHideTimer();
+      isCursorActiveRef.current = false;
+      updateTypingVisuals(
+        containerEl,
+        cursorEl,
+        charElements,
+        0,
+        !hideCursorOnComplete,
+      );
       return;
     }
 
     if (displayed.key !== latestRef.current.key) return;
 
     if (totalChars === 0) {
-      cursorEl.style.opacity = "0";
+      cursorEl.style.visibility = "hidden";
       return;
     }
 
     if (currentCountRef.current >= totalChars) {
       currentCountRef.current = totalChars;
-      updateTypingVisuals(containerEl, cursorEl, charElements, totalChars);
+      updateTypingVisuals(
+        containerEl,
+        cursorEl,
+        charElements,
+        totalChars,
+        !hideCursorOnComplete || isCursorActiveRef.current,
+      );
       return;
     }
 
     changeTweenRef.current?.kill();
-    const proxy = { count: 0 };
-    updateTypingVisuals(containerEl, cursorEl, charElements, 0);
+    clearCursorHideTimer();
+    isCursorActiveRef.current = true;
+    const startCount = Math.min(
+      totalChars,
+      Math.max(0, currentCountRef.current),
+    );
+    const proxy = { count: startCount };
+    updateTypingVisuals(containerEl, cursorEl, charElements, startCount, true);
 
+    const remainingChars = totalChars - startCount;
     const duration = Math.min(
-      0.85,
-      Math.max(0.15, totalChars / charsPerSecond),
+      1.2,
+      Math.max(0.15, remainingChars / charsPerSecond),
     );
 
     changeTweenRef.current = gsap.to(proxy, {
@@ -457,14 +581,29 @@ export default function ScrollTypewriter({
           cursorEl,
           charElements,
           proxy.count,
+          true,
         );
       },
       onComplete: () => {
         changeTweenRef.current = null;
-        currentCountRef.current = totalChars;
+        currentCountRef.current = updateTypingVisuals(
+          containerEl,
+          cursorEl,
+          charElements,
+          totalChars,
+          true,
+        );
+        scheduleCursorHide(cursorEl);
       },
     });
-  }, [mode, displayed, active, charsPerSecond]);
+  }, [
+    mode,
+    displayed,
+    active,
+    charsPerSecond,
+    hideCursorOnComplete,
+    cursorHideDelay,
+  ]);
 
   // Mode 2d : Reposition cursor on resize and clean up active tween on unmount
   useEffect(() => {
@@ -479,6 +618,7 @@ export default function ScrollTypewriter({
         cursorRef.current,
         charElements,
         currentCountRef.current,
+        !hideCursorOnComplete || isCursorActiveRef.current,
       );
     };
 
@@ -487,8 +627,9 @@ export default function ScrollTypewriter({
       window.removeEventListener("resize", handleResize);
       changeTweenRef.current?.kill();
       changeTweenRef.current = null;
+      clearCursorHideTimer();
     };
-  }, [mode]);
+  }, [mode, hideCursorOnComplete]);
 
   const bodyNode =
     mode === "change"
@@ -506,7 +647,7 @@ export default function ScrollTypewriter({
         ref={cursorRef}
         aria-hidden="true"
         className="absolute top-0 left-0 w-0.5 bg-current pointer-events-none animate-[blink_1.5s_steps(2)_infinite]"
-        style={{ opacity: 0 }}
+        style={{ visibility: "hidden" }}
       />
     </Tag>
   );

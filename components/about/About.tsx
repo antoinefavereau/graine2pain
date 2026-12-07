@@ -19,6 +19,8 @@ gsap.registerPlugin(ScrollTrigger);
 export default function About() {
   const t = useTranslations("About");
   const [isScanning, setIsScanning] = useState(false);
+  const [isSoftSkills, setIsSoftSkills] = useState(false);
+  const isSoftSkillsRef = useRef(false);
   const skillsHeaderRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const athenaWrapperRef = useRef<HTMLDivElement>(null);
@@ -184,6 +186,12 @@ export default function About() {
             "--skills-accent",
             `color-mix(in srgb, var(--secondary-base) ${secondaryPct}%, var(--primary-base))`,
           );
+        }
+
+        const inSoftSkills = stage.hardToSoft >= 0.5;
+        if (inSoftSkills !== isSoftSkillsRef.current) {
+          isSoftSkillsRef.current = inSoftSkills;
+          setIsSoftSkills(inSoftSkills);
         }
       };
 
@@ -364,12 +372,19 @@ export default function About() {
               {t("skillsTitle")}
             </ScrollTypewriter>
           </FigmaEditCard>
-          <p
-            style={{ color: "var(--skills-accent)" }}
-            className="text-sm sm:text-lg md:text-xl text-primary-base"
+          <ScrollTypewriter
+            as="p"
+            mode="change"
+            animateOnMount={false}
+            changeKey={isSoftSkills ? "soft" : "hard"}
+            charsPerSecond={18}
+            eraseCharsPerSecond={28}
+            hideCursorOnComplete
+            cursorHideDelay={1000}
+            className="text-sm sm:text-lg md:text-xl text-(--skills-accent) min-h-[1.5em]"
           >
-            {t("skillsSubtitle")}
-          </p>
+            {isSoftSkills ? t("skillsSubtitleSoft") : t("skillsSubtitle")}
+          </ScrollTypewriter>
         </div>
 
         {/* ── Section 2 : Hard Skills ── */}
