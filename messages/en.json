@@ -54,7 +54,6 @@
     },
     "softSkills": {
       "mbtiSource": "Based on the MBTI test",
-      "mbtiTooltip": "The MBTI (Myers-Briggs Type Indicator) assesses personality preferences across 5 behavioral traits.",
       "minutieuse": {
         "title": "Meticulous",
         "description": "Valuing <bold>clarity, predictability</bold> and thorough completion, favoring <bold>structure</bold> and planning over spontaneity.",

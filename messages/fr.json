@@ -54,7 +54,6 @@
     },
     "softSkills": {
       "mbtiSource": "À partir du test MBTI",
-      "mbtiTooltip": "Le test MBTI (Myers-Briggs Type Indicator) évalue les préférences de personnalité sur 5 axes comportementaux.",
       "minutieuse": {
         "title": "Minutieuse",
         "description": "Appréciant la <bold>clarté, la prévisibilité</bold> et la finalisation, préférant la <bold>structure</bold> et la planification à la spontanéité.",

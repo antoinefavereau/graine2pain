@@ -748,24 +748,17 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                   />
                 </div>
 
-                <div className="mt-2 flex items-center gap-1.5 text-xs text-grey-base">
-                  <span>{t("softSkills.mbtiSource")}</span>
-                  <div className="relative group/mbti inline-flex items-center">
-                    <button
-                      type="button"
-                      aria-label={t("softSkills.mbtiTooltip")}
-                      className="inline-flex items-center justify-center text-grey-base hover:text-grey-lighter focus-visible:text-grey-lighter transition-colors cursor-help"
-                    >
-                      <Icon name="help" />
-                    </button>
-                    <div
-                      role="tooltip"
-                      className="pointer-events-none opacity-0 group-hover/mbti:opacity-100 group-focus-within/mbti:opacity-100 transition-opacity duration-200 absolute bottom-full left-0 sm:left-1/2 sm:-translate-x-1/2 mb-2 w-60 rounded-xl bg-grey-darker border border-grey-dark px-3 py-2 text-[11px] leading-snug text-grey-light shadow-xl"
-                    >
-                      {t("softSkills.mbtiTooltip")}
-                    </div>
-                  </div>
-                </div>
+                <a
+                  href="https://www.16personalities.com/fr/profils/b14e476773b62"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 text-xs text-grey-base hover:text-grey-lighter focus-visible:text-grey-lighter transition-colors"
+                >
+                  <span className="underline underline-offset-2">
+                    {t("softSkills.mbtiSource")}
+                  </span>
+                  <Icon name="open_in_new" className="text-sm!" />
+                </a>
               </div>
             </div>
           </div>
