@@ -96,11 +96,11 @@ export default function AboutHero() {
   return (
     <section
       ref={sectionRef}
-      className="relative min-h-dvh flex flex-col justify-center items-start gap-2 md:gap-4 px-6 sm:px-10 lg:px-14 py-8 md:py-16"
+      className="relative min-h-dvh flex flex-col justify-start md:justify-center items-start gap-2 md:gap-4 px-6 sm:px-10 lg:px-14 pt-[25dvh] pb-8 md:py-16"
     >
       <Navbar className="absolute top-0 left-0 w-full" />
       <BacklightTitle />
-      <p className="text-xl sm:text-2xl md:text-3xl text-grey-base">
+      <p className="text-lg sm:text-2xl md:text-3xl text-grey-base">
         {t("role")}
       </p>
 
