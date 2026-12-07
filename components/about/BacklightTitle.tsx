@@ -115,6 +115,24 @@ export default function BacklightTitle({
     container.style.setProperty("--light-x", `${defaultX}px`);
     container.style.setProperty("--light-y", `${defaultY}px`);
 
+    const hasFinePointer = window.matchMedia(
+      "(hover: hover) and (pointer: fine)",
+    ).matches;
+
+    if (!hasFinePointer) {
+      const handleStaticResize = () => {
+        const { defaultX: nextX, defaultY: nextY } = calculateDefaultPosition();
+        posRef.current = { x: nextX, y: nextY };
+        container.style.setProperty("--light-x", `${nextX}px`);
+        container.style.setProperty("--light-y", `${nextY}px`);
+      };
+
+      window.addEventListener("resize", handleStaticResize);
+      return () => {
+        window.removeEventListener("resize", handleStaticResize);
+      };
+    }
+
     const xTo = gsap.quickTo(posRef.current, "x", {
       duration: speed,
       ease: "power2.out",
@@ -170,14 +188,9 @@ export default function BacklightTitle({
 
     gsap.ticker.add(onTick);
 
-    const handleMouseMove = (e: MouseEvent) => {
+    const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
       updatePointerTarget(e.clientX, e.clientY);
-    };
-
-    const handleTouchMove = (e: TouchEvent) => {
-      if (e.touches.length > 0) {
-        updatePointerTarget(e.touches[0].clientX, e.touches[0].clientY);
-      }
     };
 
     const handleWheel = (e: WheelEvent) => {
@@ -213,36 +226,31 @@ export default function BacklightTitle({
 
     const target = trackOnWindow ? window : container;
 
-    target.addEventListener("mousemove", handleMouseMove as EventListener);
-    target.addEventListener("touchmove", handleTouchMove as EventListener, {
-      passive: true,
-    });
+    target.addEventListener("pointermove", handlePointerMove as EventListener);
     window.addEventListener("wheel", handleWheel, { passive: true });
     window.addEventListener("scroll", handleScroll, { passive: true });
 
     if (trackOnWindow) {
       document.addEventListener("mouseleave", handlePointerLeave);
-      window.addEventListener("touchend", handlePointerLeave);
     } else {
       container.addEventListener("mouseleave", handlePointerLeave);
-      container.addEventListener("touchend", handlePointerLeave);
     }
 
     window.addEventListener("resize", handleResize);
 
     return () => {
       gsap.ticker.remove(onTick);
-      target.removeEventListener("mousemove", handleMouseMove as EventListener);
-      target.removeEventListener("touchmove", handleTouchMove as EventListener);
+      target.removeEventListener(
+        "pointermove",
+        handlePointerMove as EventListener,
+      );
       window.removeEventListener("wheel", handleWheel);
       window.removeEventListener("scroll", handleScroll);
 
       if (trackOnWindow) {
         document.removeEventListener("mouseleave", handlePointerLeave);
-        window.removeEventListener("touchend", handlePointerLeave);
       } else {
         container.removeEventListener("mouseleave", handlePointerLeave);
-        container.removeEventListener("touchend", handlePointerLeave);
       }
 
       window.removeEventListener("resize", handleResize);
