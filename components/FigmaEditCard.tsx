@@ -47,28 +47,28 @@ export default function FigmaEditCard({
           <div
             style={cornerStyle}
             className={twMerge(
-              "absolute top-[-5px] left-[-5px] w-[9px] h-[9px] bg-grey-lighter border-2",
+              "absolute -top-1.25 -left-1.25 w-2.25 h-2.25 bg-grey-lighter border-2",
               borderColor,
             )}
           ></div>
           <div
             style={cornerStyle}
             className={twMerge(
-              "absolute top-[-5px] right-[-5px] w-[9px] h-[9px] bg-grey-lighter border-2",
+              "absolute -top-1.25 -right-1.25 w-2.25 h-2.25 bg-grey-lighter border-2",
               borderColor,
             )}
           ></div>
           <div
             style={cornerStyle}
             className={twMerge(
-              "absolute bottom-[-5px] left-[-5px] w-[9px] h-[9px] bg-grey-lighter border-2",
+              "absolute -bottom-1.25 -left-1.25 w-2.25 h-2.25 bg-grey-lighter border-2",
               borderColor,
             )}
           ></div>
           <div
             style={cornerStyle}
             className={twMerge(
-              "absolute bottom-[-5px] right-[-5px] w-[9px] h-[9px] bg-grey-lighter border-2",
+              "absolute -bottom-1.25 -right-1.25 w-2.25 h-2.25 bg-grey-lighter border-2",
               borderColor,
             )}
           ></div>
