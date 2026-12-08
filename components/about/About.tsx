@@ -78,6 +78,12 @@ export default function About() {
         return 28;
       };
 
+      const getHardSkillsScale = () => {
+        if (window.innerWidth >= 1024) return 3.2;
+        if (window.innerWidth >= 768) return 2.6;
+        return 2;
+      };
+
       // Effet de scan laser sur toute la durée de la Section 2 (Hard Skills)
       const scanProxy = { progress: 0 };
       let lastScanProgress = 0;
@@ -159,7 +165,7 @@ export default function About() {
 
         const xVw = gsap.utils.interpolate(getInitialXVw(), 0, p1);
         const scale = gsap.utils.interpolate(
-          gsap.utils.interpolate(1, 3.2, p1),
+          gsap.utils.interpolate(1, getHardSkillsScale(), p1),
           1,
           p2,
         );
