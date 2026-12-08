@@ -167,11 +167,16 @@
   --font-mono: var(--font-geist-mono);
 }
 
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+}
+
 body {
   background: var(--color-grey-darkest);
   color: var(--color-grey-lighter);
   font-family: var(--font-inter), sans-serif;
-  color-scheme: dark;
 }
 
 .scrollbar-hide::-webkit-scrollbar {

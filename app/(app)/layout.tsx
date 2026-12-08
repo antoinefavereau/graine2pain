@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import LenisProvider from "@/components/LenisProvider";
@@ -14,6 +14,11 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Athéna Moreau",
   description: "Portfolio de Athéna Moreau",
+};
+
+export const viewport: Viewport = {
+  colorScheme: "dark",
+  themeColor: "#17181b",
 };
 
 export default async function RootLayout({
