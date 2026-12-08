@@ -8,7 +8,7 @@ export default async function Contact() {
   return (
     <div className="flex flex-col min-h-dvh gap-5">
       <Navbar />
-      <div className="flex-1 flex flex-col items-center justify-center gap-5">
+      <div className="flex-1 flex flex-col items-center justify-center gap-5 text-center">
         <h1 className="text-7xl font-bold">{t("title")}</h1>
         <p className="text-2xl font-light">{t("soon")}</p>
       </div>
