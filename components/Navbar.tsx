@@ -286,7 +286,7 @@ export default function Navbar({ className }: NavbarProps = {}) {
       >
         <nav
           aria-label={t("mainNavigation")}
-          className="flex items-center gap-2"
+          className="flex flex-row-reverse md:flex-row items-center gap-2"
         >
           <ul ref={listRef} className="relative flex items-center gap-1.5">
             {/* Sliding active indicator (comme LocaleSwitcher avec fondu croisé de couleur comme ProjectBackgroundGlow) */}
