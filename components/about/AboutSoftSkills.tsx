@@ -107,7 +107,7 @@ const INITIAL_MBTI_THUMB_STYLE = {
 } as const;
 
 const X_STOPS_DESKTOP = [0, 19.5, 34.5, 44, 52];
-const X_STOPS_MOBILE = [0, 34, 58, 76, 92];
+const X_STOPS_MIN_VH = [0, 21.5, 38, 48.5, 57.5];
 const SCALE_STOPS = [1, 0.74, 0.61, 0.49, 0.39];
 const Y_STOPS = [0, -2.5, -6.5, -10, -13];
 const OPACITY_STOPS = [1, 0.72, 0.42, 0.22, 0.08];
@@ -195,7 +195,6 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
           const easedEntry = 1 - Math.pow(1 - entry, 3);
           const vw = window.innerWidth;
           const vh = window.innerHeight;
-          const xStops = vw < 768 ? X_STOPS_MOBILE : X_STOPS_DESKTOP;
 
           const stageTransform = `translate3d(0, ${(entry - easedEntry) * vh}px, 0)`;
           if (stageBackRef.current) {
@@ -212,15 +211,21 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
             const d = Math.abs(offset);
             const sign = Math.sign(offset);
 
-            const baseXVw = sign * sampleStops(xStops, d);
+            const baseXPx =
+              sign *
+              Math.max(
+                (sampleStops(X_STOPS_DESKTOP, d) / 100) * vw,
+                (sampleStops(X_STOPS_MIN_VH, d) / 100) * vh,
+              );
             const scale = sampleStops(SCALE_STOPS, d);
             const yDvh = sampleStops(Y_STOPS, d);
             const baseOpacity = sampleStops(OPACITY_STOPS, d);
 
-            const extraXVw = i > 0 ? (1 - easedEntry) * 14 : 0;
+            const extraXPx =
+              i > 0 ? (1 - easedEntry) * Math.max(0.14 * vw, 0.18 * vh) : 0;
             const itemOpacity = i > 0 ? baseOpacity * easedEntry : baseOpacity;
 
-            const xPx = ((baseXVw + extraXVw) / 100) * vw;
+            const xPx = baseXPx + extraXPx;
             const yPx = (yDvh / 100) * vh;
 
             item.style.transform = `translate3d(calc(-50% + ${xPx}px), ${yPx}px, 0) scale(${scale})`;
