@@ -144,7 +144,6 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
     const t = useTranslations("About");
     const trackRef = useRef<HTMLDivElement>(null);
     const stageBackRef = useRef<HTMLDivElement>(null);
-    const stageFrontRef = useRef<HTMLDivElement>(null);
     const bubbleRef = useRef<HTMLDivElement>(null);
     const cursorTargetRef = useRef<HTMLDivElement>(null);
     const cursorIdleRef = useRef<HTMLDivElement>(null);
@@ -190,22 +189,21 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
 
         const entryProxy = { progress: 0 };
         const carouselProxy = { active: 0 };
+        let cachedVw = window.innerWidth;
+        let cachedVh = window.innerHeight;
+        let cachedStageH = stageBackRef.current?.clientHeight || cachedVh;
+
+        const measureMetrics = () => {
+          cachedVw = window.innerWidth;
+          cachedVh = window.innerHeight;
+          cachedStageH = stageBackRef.current?.clientHeight || cachedVh;
+        };
 
         const applyCarousel = () => {
           const active = carouselProxy.active;
           const entry = Math.min(1, Math.max(0, entryProxy.progress));
-          const easedEntry = 1 - Math.pow(1 - entry, 3);
-          const vw = window.innerWidth;
-          const vh = window.innerHeight;
-          const stageH = stageBackRef.current?.clientHeight || vh;
-
-          const stageTransform = `translate3d(0, ${(entry - easedEntry) * vh}px, 0)`;
-          if (stageBackRef.current) {
-            stageBackRef.current.style.transform = stageTransform;
-          }
-          if (stageFrontRef.current) {
-            stageFrontRef.current.style.transform = stageTransform;
-          }
+          const vw = cachedVw;
+          const stageH = cachedStageH;
 
           const canInteract = entry > 0.3;
 
@@ -225,8 +223,8 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
             const baseOpacity = sampleStops(OPACITY_STOPS, d);
 
             const extraXPx =
-              i > 0 ? (1 - easedEntry) * Math.max(0.14 * vw, 0.18 * stageH) : 0;
-            const itemOpacity = i > 0 ? baseOpacity * easedEntry : baseOpacity;
+              i > 0 ? (1 - entry) * Math.max(0.14 * vw, 0.18 * stageH) : 0;
+            const itemOpacity = i > 0 ? baseOpacity * entry : baseOpacity;
 
             const xPx = baseXPx + extraXPx;
             const yPx = (yDvh / 100) * stageH;
@@ -243,7 +241,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
               const activeColorPct = (focus * 100).toFixed(1);
               const labelBaseOpacity = sampleStops(LABEL_OPACITY_STOPS, d);
               const labelOpacity =
-                i > 0 ? labelBaseOpacity * easedEntry : labelBaseOpacity;
+                i > 0 ? labelBaseOpacity * entry : labelBaseOpacity;
 
               label.style.transform = `translate3d(calc(-50% + ${xPx}px), ${yPx}px, 0) scale(${scale})`;
               label.style.opacity = String(labelOpacity);
@@ -256,16 +254,16 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
           const bubble = bubbleRef.current;
           if (bubble) {
             const isMobile = vw < 640;
-            const entryX = (1 - easedEntry) * (isMobile ? 48 : 110);
-            const entryY = (1 - easedEntry) * (isMobile ? 28 : 54);
-            const entryScale = 0.92 + easedEntry * 0.08;
+            const entryX = (1 - entry) * (isMobile ? 48 : 110);
+            const entryY = (1 - entry) * (isMobile ? 28 : 54);
+            const entryScale = 0.92 + entry * 0.08;
             bubble.style.opacity = String(Math.min(1, entry * 1.4));
             bubble.style.transform = `translate3d(${entryX}px, ${entryY}px, 0) scale(${entryScale})`;
           }
 
           const mbti = mbtiRef.current;
           if (mbti) {
-            mbti.style.opacity = String(easedEntry);
+            mbti.style.opacity = String(entry);
             mbti.style.pointerEvents = canInteract ? "auto" : "none";
           }
 
@@ -299,6 +297,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
             applyCarousel();
           },
           onRefresh: (self) => {
+            measureMetrics();
             entryProxy.progress = self.progress;
             applyCarousel();
           },
@@ -318,6 +317,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
             applyCarousel();
           },
           onRefresh: (self) => {
+            measureMetrics();
             carouselProxy.active = self.progress * maxIndex;
             applyCarousel();
           },
@@ -362,9 +362,14 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
         carouselProxy.active = carouselST.progress * maxIndex;
         applyCarousel();
 
-        window.addEventListener("resize", applyCarousel);
+        const handleResize = () => {
+          measureMetrics();
+          applyCarousel();
+        };
+
+        window.addEventListener("resize", handleResize);
         return () => {
-          window.removeEventListener("resize", applyCarousel);
+          window.removeEventListener("resize", handleResize);
           carouselSTRef.current = null;
           scrollTweenRef.current?.kill();
         };
@@ -851,7 +856,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
             <div
               ref={stageBackRef}
               data-soft-skills-stage
-              className="relative h-full w-full will-change-transform"
+              className="relative h-full w-full"
             >
               {SOFT_SKILLS_DATA.map((skill, index) => (
                 <div
@@ -916,10 +921,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
 
         <div className="absolute inset-0 z-15">
           <div className="sticky top-0 h-dvh w-full max-md:pb-[calc(6rem+env(safe-area-inset-bottom))] overflow-x-clip">
-            <div
-              ref={stageFrontRef}
-              className="relative h-full w-full will-change-transform"
-            >
+            <div className="relative h-full w-full">
               {/* Card pill fixe sous le soft skill actif */}
               <Card
                 wrapperClassName="absolute top-[78%] md:top-[81%] left-1/2 -translate-x-1/2 z-[32] pointer-events-none"

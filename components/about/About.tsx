@@ -87,6 +87,7 @@ export default function About() {
       // Effet de scan laser sur toute la durée de la Section 2 (Hard Skills)
       const scanProxy = { progress: 0 };
       let lastScanProgress = 0;
+      let lastScanSettled: "start" | "end" | null = null;
       let isMoving = false;
       let idleTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -99,14 +100,42 @@ export default function About() {
       const applyScan = () => {
         const p = Math.min(1, Math.max(0, scanProxy.progress));
 
-        if (p <= 0.001 || p >= 0.999) {
+        if (p <= 0.001) {
           if (idleTimer) {
             clearTimeout(idleTimer);
             idleTimer = null;
           }
           setMoving(false);
           lastScanProgress = p;
-        } else if (Math.abs(p - lastScanProgress) > 0.0004) {
+          if (lastScanSettled !== "start") {
+            lastScanSettled = "start";
+            athena3d.style.clipPath = "inset(0% 0 0 0)";
+            athenaReal.style.clipPath = "inset(0 -50% 100% -50%)";
+            scanBar.style.opacity = "0";
+            scanPercent.textContent = "0 %";
+          }
+          return;
+        }
+
+        if (p >= 0.999) {
+          if (idleTimer) {
+            clearTimeout(idleTimer);
+            idleTimer = null;
+          }
+          setMoving(false);
+          lastScanProgress = p;
+          if (lastScanSettled !== "end") {
+            lastScanSettled = "end";
+            athena3d.style.clipPath = "inset(100% 0 0 0)";
+            athenaReal.style.clipPath = "inset(0 -50% 0% -50%)";
+            scanBar.style.opacity = "0";
+            scanPercent.textContent = "100 %";
+          }
+          return;
+        }
+
+        lastScanSettled = null;
+        if (Math.abs(p - lastScanProgress) > 0.0004) {
           lastScanProgress = p;
           setMoving(true);
           if (idleTimer) clearTimeout(idleTimer);
@@ -120,22 +149,17 @@ export default function About() {
         const yEnd = window.innerHeight;
         const scanY = yStart + p * (yEnd - yStart);
         const clipPct =
-          p >= 0.999
-            ? 100
-            : p <= 0
-              ? 0
-              : imgRect.height > 0
-                ? Math.min(
-                    100,
-                    Math.max(0, ((scanY - imgRect.top) / imgRect.height) * 100),
-                  )
-                : 0;
+          imgRect.height > 0
+            ? Math.min(
+                100,
+                Math.max(0, ((scanY - imgRect.top) / imgRect.height) * 100),
+              )
+            : 0;
 
         athena3d.style.clipPath = `inset(${clipPct}% 0 0 0)`;
         athenaReal.style.clipPath = `inset(0 -50% ${100 - clipPct}% -50%)`;
 
-        const barOpacity =
-          p <= 0.001 || p >= 0.999 ? 0 : Math.min(1, p / 0.04, (1 - p) / 0.04);
+        const barOpacity = Math.min(1, p / 0.04, (1 - p) / 0.04);
 
         const barWidth = Math.min(imgRect.width, window.innerWidth - 32);
 
@@ -147,6 +171,32 @@ export default function About() {
 
       // État déterministe à deux paliers pour Hero -> Hard Skills -> Soft Skills
       const stage = { heroToHard: 0, hardToSoft: 0 };
+      let softStageEl: HTMLElement | null = null;
+      let cachedVh = window.innerHeight;
+      let cachedIsDesktop = window.innerWidth >= 768;
+      let cachedStageH = cachedVh;
+      let cachedInitialXVw = getInitialXVw();
+      let cachedInitialHeightDvh = getInitialHeightDvh();
+      let cachedBaseBottomDvh = getBaseBottomDvh();
+      let cachedHardSkillsScale = getHardSkillsScale();
+      let lastHeightDvh: number | null = null;
+      let lastSecondaryPct = "";
+
+      const measureMetrics = () => {
+        cachedVh = window.innerHeight;
+        cachedIsDesktop = window.innerWidth >= 768;
+        softStageEl =
+          firstSoftSkillImgRef.current?.closest<HTMLElement>(
+            "[data-soft-skills-stage]",
+          ) ?? null;
+        cachedStageH = softStageEl?.clientHeight || cachedVh;
+        cachedInitialXVw = getInitialXVw();
+        cachedInitialHeightDvh = getInitialHeightDvh();
+        cachedBaseBottomDvh = getBaseBottomDvh();
+        cachedHardSkillsScale = getHardSkillsScale();
+      };
+
+      measureMetrics();
 
       const syncHandoff = () => {
         const handedOff = stage.hardToSoft >= 0.9995;
@@ -161,33 +211,33 @@ export default function About() {
       const applyAthenaTransform = () => {
         const p1 = stage.heroToHard;
         const rawP2 = Math.min(1, Math.max(0, stage.hardToSoft));
-        const p2 = 1 - Math.pow(1 - rawP2, 3);
-        const vh = window.innerHeight;
-        const isDesktop = window.innerWidth >= 768;
-        const softStage = firstSoftSkillImgRef.current?.closest<HTMLElement>(
-          "[data-soft-skills-stage]",
-        );
-        const stageH = softStage?.clientHeight || vh;
+        const p2 = rawP2;
+        const vh = cachedVh;
+        const isDesktop = cachedIsDesktop;
+        const stageH = cachedStageH;
         const bottomPadPx = Math.max(0, vh - stageH);
         const softHeightDvh = (((isDesktop ? 0.6 : 0.56) * stageH) / vh) * 100;
         const softBottomDvh =
           ((bottomPadPx + (isDesktop ? 0.19 : 0.22) * stageH) / vh) * 100;
 
-        const xVw = gsap.utils.interpolate(getInitialXVw(), 0, p1);
+        const endScale = softHeightDvh / 60;
+        const effectiveSoftBottomDvh = softBottomDvh - 57 * (1 - endScale);
+
+        const xVw = gsap.utils.interpolate(cachedInitialXVw, 0, p1);
         const scale = gsap.utils.interpolate(
-          gsap.utils.interpolate(1, getHardSkillsScale(), p1),
-          1,
+          gsap.utils.interpolate(1, cachedHardSkillsScale, p1),
+          endScale,
           p2,
         );
         const heightDvh = gsap.utils.interpolate(
-          gsap.utils.interpolate(getInitialHeightDvh(), 60, p1),
-          softHeightDvh,
-          p2,
+          cachedInitialHeightDvh,
+          60,
+          p1,
         );
-        const baseBottomDvh = getBaseBottomDvh();
+        const baseBottomDvh = cachedBaseBottomDvh;
         const targetBottomDvh = gsap.utils.interpolate(
           gsap.utils.interpolate(baseBottomDvh, 8, p1),
-          softBottomDvh,
+          effectiveSoftBottomDvh,
           p2,
         );
         const yPx = ((baseBottomDvh - targetBottomDvh) / 100) * vh;
@@ -198,9 +248,15 @@ export default function About() {
           opacity: 1,
           force3D: true,
         });
+        if (
+          lastHeightDvh === null ||
+          Math.abs(heightDvh - lastHeightDvh) > 0.001
+        ) {
+          lastHeightDvh = heightDvh;
+          athena.style.height = `${heightDvh}dvh`;
+        }
         gsap.set(athena, {
           scale,
-          height: `${heightDvh}dvh`,
           y: yPx,
           force3D: true,
         });
@@ -214,10 +270,13 @@ export default function About() {
 
         if (skillsHeaderRef.current) {
           const secondaryPct = (rawP2 * 100).toFixed(1);
-          skillsHeaderRef.current.style.setProperty(
-            "--skills-accent",
-            `color-mix(in srgb, var(--secondary-base) ${secondaryPct}%, var(--primary-base))`,
-          );
+          if (secondaryPct !== lastSecondaryPct) {
+            lastSecondaryPct = secondaryPct;
+            skillsHeaderRef.current.style.setProperty(
+              "--skills-accent",
+              `color-mix(in srgb, var(--secondary-base) ${secondaryPct}%, var(--primary-base))`,
+            );
+          }
         }
 
         const inSoftSkills = stage.hardToSoft >= 0.5;
@@ -239,6 +298,7 @@ export default function About() {
           applyAthenaTransform();
         },
         onRefresh: (self) => {
+          measureMetrics();
           stage.heroToHard = self.progress;
           applyAthenaTransform();
         },
@@ -255,6 +315,7 @@ export default function About() {
           applyAthenaTransform();
         },
         onRefresh: (self) => {
+          measureMetrics();
           stage.hardToSoft = self.progress;
           applyAthenaTransform();
         },
