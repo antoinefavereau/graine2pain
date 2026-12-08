@@ -40,6 +40,12 @@ const POSITION_TOP: Record<GlowPosition, number | string> = {
   bottom: "100%",
 };
 
+const createGlowGradient = (cssVar: string) =>
+  `radial-gradient(circle, color-mix(in srgb, ${cssVar} 12%, transparent) 0%, color-mix(in srgb, ${cssVar} 11%, transparent) 15%, color-mix(in srgb, ${cssVar} 8.2%, transparent) 30%, color-mix(in srgb, ${cssVar} 5.1%, transparent) 45%, color-mix(in srgb, ${cssVar} 2.6%, transparent) 60%, color-mix(in srgb, ${cssVar} 1.1%, transparent) 75%, transparent 100%)`;
+
+const SECONDARY_GLOW_BG = createGlowGradient("var(--secondary-base)");
+const PRIMARY_GLOW_BG = createGlowGradient("var(--primary-base)");
+
 export default function BackgroundGlow({
   children,
   initialColor = "secondary",
@@ -51,16 +57,20 @@ export default function BackgroundGlow({
 }: BackgroundGlowProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const glowWrapperRef = useRef<HTMLDivElement>(null);
+  const secondaryLayerRef = useRef<HTMLDivElement>(null);
   const primaryLayerRef = useRef<HTMLDivElement>(null);
 
   const sectionColorsKey = sectionColors?.join(",") ?? "";
+  const ssrVisibleColor =
+    sectionColors?.find((c) => c !== "none") ?? initialColor;
 
   useGSAP(
     () => {
       const container = containerRef.current;
       const glow = glowWrapperRef.current;
+      const secondaryLayer = secondaryLayerRef.current;
       const primaryLayer = primaryLayerRef.current;
-      if (!container || !glow || !primaryLayer) return;
+      if (!container || !glow || !secondaryLayer || !primaryLayer) return;
 
       const sections = Array.from(
         container.querySelectorAll<HTMLElement>(sectionSelector),
@@ -136,6 +146,10 @@ export default function BackgroundGlow({
         opacity: initialOpacity,
         force3D: true,
       });
+      gsap.set(secondaryLayer, {
+        opacity: firstVisibleColor === "secondary" ? 1 : 0,
+        force3D: true,
+      });
       gsap.set(primaryLayer, {
         opacity: firstVisibleColor === "primary" ? 1 : 0,
         force3D: true,
@@ -178,6 +192,11 @@ export default function BackgroundGlow({
 
         if (current.color === "none" && next.color !== "none") {
           tl.set(
+            secondaryLayer,
+            { opacity: next.color === "secondary" ? 1 : 0 },
+            current.holdEnd,
+          );
+          tl.set(
             primaryLayer,
             { opacity: next.color === "primary" ? 1 : 0 },
             current.holdEnd,
@@ -194,6 +213,15 @@ export default function BackgroundGlow({
             current.holdEnd,
           );
         } else {
+          tl.to(
+            secondaryLayer,
+            {
+              opacity: next.color === "secondary" ? 1 : 0,
+              duration,
+              ease: "power1.inOut",
+            },
+            current.holdEnd,
+          );
           tl.to(
             primaryLayer,
             {
@@ -239,7 +267,7 @@ export default function BackgroundGlow({
       >
         <div
           ref={glowWrapperRef}
-          className="absolute left-1/2 -translate-x-1/2 w-[40vh] h-[40vh] pointer-events-none blur-[40vh] will-change-[transform,opacity]"
+          className="absolute left-1/2 -translate-x-1/2 w-[240vh] h-[240vh] pointer-events-none will-change-[transform,opacity]"
           style={
             sectionColors?.[0] === "none"
               ? { top: POSITION_TOP[position], opacity: 0 }
@@ -247,12 +275,23 @@ export default function BackgroundGlow({
           }
         >
           {/* Secondary Layer (Base #9B6BFF) */}
-          <div className="absolute inset-0 rounded-full bg-secondary-base" />
+          <div
+            ref={secondaryLayerRef}
+            className="absolute inset-0 will-change-opacity"
+            style={{
+              background: SECONDARY_GLOW_BG,
+              opacity: ssrVisibleColor === "secondary" ? 1 : 0,
+            }}
+          />
 
           {/* Primary Layer (Crossfaded #3DDC97) */}
           <div
             ref={primaryLayerRef}
-            className="absolute inset-0 rounded-full bg-primary-base will-change-opacity"
+            className="absolute inset-0 will-change-opacity"
+            style={{
+              background: PRIMARY_GLOW_BG,
+              opacity: ssrVisibleColor === "primary" ? 1 : 0,
+            }}
           />
         </div>
       </div>
