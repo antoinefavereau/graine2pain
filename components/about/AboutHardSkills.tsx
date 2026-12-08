@@ -34,6 +34,9 @@ const PILL_CLASS =
 const MOBILE_STACK_WRAPPER_CLASS =
   "max-md:col-start-1 max-md:row-start-1 max-md:min-w-0 opacity-0 md:will-change-transform pointer-events-auto";
 
+const MOBILE_STACK_CARD_BOTTOM_PADDING_CLASS =
+  "max-md:pb-[calc(6rem+env(safe-area-inset-bottom))]";
+
 const GOOGLE_LETTERS = [
   { char: "G", color: "#4285F4" },
   { char: "o", color: "#EA4335" },
@@ -407,7 +410,10 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
               MOBILE_STACK_WRAPPER_CLASS,
               "max-md:z-10 max-md:mt-0 w-full md:max-w-[270px] lg:max-w-[290px]",
             )}
-            className="p-5 flex flex-col max-md:h-full"
+            className={twMerge(
+              "p-5 flex flex-col max-md:h-full",
+              MOBILE_STACK_CARD_BOTTOM_PADDING_CLASS,
+            )}
           >
             <h3 className="text-lg sm:text-xl font-bold text-grey-lighter mb-4">
               {t("hardSkills.softwareTitle")}
@@ -484,7 +490,10 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
                 MOBILE_STACK_WRAPPER_CLASS,
                 "max-md:z-20 max-md:mt-14 w-full",
               )}
-              className="p-5 flex flex-col max-md:h-full"
+              className={twMerge(
+                "p-5 flex flex-col max-md:h-full",
+                MOBILE_STACK_CARD_BOTTOM_PADDING_CLASS,
+              )}
             >
               <h3 className="text-lg sm:text-xl font-bold text-grey-lighter mb-4">
                 {t("hardSkills.methodologiesTitle")}
@@ -544,7 +553,10 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
                 MOBILE_STACK_WRAPPER_CLASS,
                 "max-md:z-30 max-md:mt-28 max-md:w-full",
               )}
-              className="p-5 flex flex-col items-start gap-2.5 max-md:h-full md:p-0 md:bg-transparent md:backdrop-blur-none md:rounded-none md:before:hidden"
+              className={twMerge(
+                "p-5 flex flex-col items-start gap-2.5 max-md:h-full md:p-0 md:bg-transparent md:backdrop-blur-none md:rounded-none md:before:hidden",
+                MOBILE_STACK_CARD_BOTTOM_PADDING_CLASS,
+              )}
             >
               <h3 className="text-lg sm:text-xl font-bold text-grey-lighter mb-1.5 md:hidden">
                 {t("hardSkills.certificationsTitle")}
