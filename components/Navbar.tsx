@@ -255,9 +255,11 @@ export default function Navbar({ className }: NavbarProps = {}) {
       if (hasAnimatedInitialEntrance) return;
       hasAnimatedInitialEntrance = true;
 
+      const enterY = window.innerWidth < 768 ? 20 : -20;
+
       gsap.fromTo(
         navRef.current,
-        { autoAlpha: 0, y: -20 },
+        { autoAlpha: 0, y: enterY },
         {
           autoAlpha: 1,
           y: 0,
@@ -273,14 +275,14 @@ export default function Navbar({ className }: NavbarProps = {}) {
   return (
     <header
       className={twMerge(
-        "relative w-full h-20 md:h-24 pointer-events-none",
+        "relative w-full h-0 md:h-24 pointer-events-none",
         className,
       )}
     >
       <Card
         ref={navRef}
-        wrapperClassName="pointer-events-auto"
-        className="fixed top-6 right-8 z-50 flex items-center py-2 px-3 rounded-full before:rounded-full gap-1.5"
+        wrapperClassName="fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50 flex justify-center pointer-events-none md:inset-x-auto md:bottom-auto md:top-6 md:right-8"
+        className="pointer-events-auto flex items-center py-2 px-3 rounded-full before:rounded-full gap-1.5"
       >
         <nav
           aria-label={t("mainNavigation")}
