@@ -1,12 +1,23 @@
 "use client";
 
-import { ReactNode, useEffect, useRef } from "react";
+import {
+  createContext,
+  ReactNode,
+  RefObject,
+  useContext,
+  useEffect,
+  useRef,
+} from "react";
 import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
+
+const LenisContext = createContext<RefObject<Lenis | null>>({ current: null });
+
+export const useLenis = () => useContext(LenisContext);
 
 interface LenisProviderProps {
   children: ReactNode;
@@ -76,5 +87,7 @@ export default function LenisProvider({
     };
   }, [pathname]);
 
-  return <>{children}</>;
+  return (
+    <LenisContext.Provider value={lenisRef}>{children}</LenisContext.Provider>
+  );
 }

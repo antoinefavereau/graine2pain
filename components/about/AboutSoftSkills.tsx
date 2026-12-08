@@ -19,6 +19,7 @@ import Card from "@/components/Card";
 import Cursor from "@/components/Cursor";
 import Icon from "@/components/Icon";
 import ScrollTypewriter from "@/components/ScrollTypewriter";
+import { useLenis } from "@/components/LenisProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -167,6 +168,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
     const mbtiTweenRef = useRef<gsap.core.Tween | null>(null);
     const carouselSTRef = useRef<ScrollTrigger | null>(null);
     const scrollTweenRef = useRef<gsap.core.Tween | null>(null);
+    const lenisRef = useLenis();
 
     const setSectionRef = useCallback(
       (node: HTMLDivElement | null) => {
@@ -502,69 +504,335 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
       };
     }, [hasEntered]);
 
-    // Interrompre le scroll programmé si l'utilisateur reprend la main manuellement
-    useEffect(() => {
-      const cancelProgrammaticScroll = () => {
+    const setScrollPosition = useCallback(
+      (y: number) => {
+        if (lenisRef.current) {
+          lenisRef.current.scrollTo(y, { immediate: true, force: true });
+          return;
+        }
+        carouselSTRef.current?.scroll(y);
+      },
+      [lenisRef],
+    );
+
+    const scrollToSkill = useCallback(
+      (index: number, options?: { duration?: number; ease?: string }) => {
+        const st = carouselSTRef.current;
+        if (!st) return;
+
+        const maxIndex = SOFT_SKILLS_DATA.length - 1;
+        const clampedIndex = gsap.utils.clamp(0, maxIndex, index);
+        const rawTarget =
+          st.start + (clampedIndex / maxIndex) * (st.end - st.start);
+        const targetScroll =
+          clampedIndex === 0
+            ? Math.ceil(rawTarget)
+            : clampedIndex === maxIndex
+              ? Math.floor(rawTarget)
+              : Math.round(rawTarget);
+
+        const currentScroll = st.scroll();
+        if (Math.abs(targetScroll - currentScroll) < 2) return;
+
         scrollTweenRef.current?.kill();
+
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          setScrollPosition(targetScroll);
+          return;
+        }
+
+        const stepDistance = Math.abs(
+          clampedIndex - activeSkillIndexRef.current,
+        );
+        const duration =
+          options?.duration ??
+          Math.min(1.05, Math.max(0.55, 0.45 + stepDistance * 0.2));
+        const ease = options?.ease ?? "power2.inOut";
+        const proxy = { y: currentScroll };
+
+        scrollTweenRef.current = gsap.to(proxy, {
+          y: targetScroll,
+          duration,
+          ease,
+          onUpdate: () => {
+            setScrollPosition(proxy.y);
+          },
+          onComplete: () => {
+            setScrollPosition(targetScroll);
+            scrollTweenRef.current = null;
+          },
+        });
+      },
+      [setScrollPosition],
+    );
+
+    // Support des gestes horizontaux (swipe tactile + molette/trackpad horizontal) synchronisés sur le scroll vertical
+    useEffect(() => {
+      const maxIndex = SOFT_SKILLS_DATA.length - 1;
+      const EDGE_MARGIN_PX = 24;
+      const LOCK_DEADZONE_PX = 10;
+
+      const isAtCarousel = (st: ScrollTrigger) => {
+        const y = st.scroll();
+        return y >= st.start - 4 && y <= st.end + 4;
       };
 
-      window.addEventListener("wheel", cancelProgrammaticScroll, {
+      const getStepVisualPx = () => {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const stageH = stageBackRef.current?.clientHeight || vh;
+        return Math.max(
+          (X_STOPS_DESKTOP[1] / 100) * vw,
+          (X_STOPS_MIN_VH[1] / 100) * stageH,
+        );
+      };
+
+      type AxisLock = "undecided" | "horizontal" | "vertical";
+      let touchActive = false;
+      let axisLock: AxisLock = "undecided";
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let startScrollY = 0;
+      let lastX = 0;
+      let lastTime = 0;
+      let lastMoveTime = 0;
+      let vx = 0;
+      let totalDx = 0;
+
+      let wheelTargetScroll: number | null = null;
+      let lastHorizontalWheelTime = 0;
+
+      const handleTouchStart = (e: TouchEvent) => {
+        scrollTweenRef.current?.kill();
+        wheelTargetScroll = null;
+
+        if (e.touches.length !== 1) {
+          touchActive = false;
+          return;
+        }
+
+        const st = carouselSTRef.current;
+        if (!st || !isAtCarousel(st)) {
+          touchActive = false;
+          return;
+        }
+
+        const targetEl = e.target instanceof Element ? e.target : null;
+        if (targetEl?.closest("header, nav")) {
+          touchActive = false;
+          return;
+        }
+
+        const touch = e.touches[0];
+        if (
+          touch.clientX < EDGE_MARGIN_PX ||
+          touch.clientX > window.innerWidth - EDGE_MARGIN_PX
+        ) {
+          touchActive = false;
+          return;
+        }
+
+        touchActive = true;
+        axisLock = "undecided";
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+        startScrollY = gsap.utils.clamp(st.start, st.end, st.scroll());
+        lastX = touch.clientX;
+        lastTime = performance.now();
+        lastMoveTime = lastTime;
+        vx = 0;
+        totalDx = 0;
+      };
+
+      const handleTouchMove = (e: TouchEvent) => {
+        if (!touchActive || e.touches.length !== 1) return;
+
+        const st = carouselSTRef.current;
+        if (!st) {
+          touchActive = false;
+          return;
+        }
+
+        const touch = e.touches[0];
+        const dx = touch.clientX - touchStartX;
+        const dy = touch.clientY - touchStartY;
+        const absDx = Math.abs(dx);
+        const absDy = Math.abs(dy);
+
+        if (axisLock === "undecided") {
+          if (absDx < LOCK_DEADZONE_PX && absDy < LOCK_DEADZONE_PX) return;
+
+          const currentY = st.scroll();
+          const canMoveHorizontally =
+            (dx < 0 && currentY < st.end - 1) ||
+            (dx > 0 && currentY > st.start + 1);
+
+          if (absDx > absDy * 1.25 && canMoveHorizontally) {
+            axisLock = "horizontal";
+            touchStartX = touch.clientX;
+            startScrollY = gsap.utils.clamp(st.start, st.end, currentY);
+            lastX = touch.clientX;
+            lastTime = performance.now();
+            lastMoveTime = lastTime;
+            totalDx = 0;
+          } else {
+            axisLock = "vertical";
+            return;
+          }
+        }
+
+        if (axisLock !== "horizontal") return;
+
+        if (e.cancelable) {
+          e.preventDefault();
+        }
+
+        const now = performance.now();
+        totalDx = touch.clientX - touchStartX;
+        const stepScroll = (st.end - st.start) / maxIndex;
+        const stepVisualPx = Math.max(1, getStepVisualPx());
+        const nextY = gsap.utils.clamp(
+          st.start,
+          st.end,
+          startScrollY - totalDx * (stepScroll / stepVisualPx),
+        );
+        setScrollPosition(nextY);
+
+        const dt = now - lastTime;
+        if (dt >= 8 && Math.abs(touch.clientX - lastX) > 0) {
+          vx = (touch.clientX - lastX) / dt;
+          lastX = touch.clientX;
+          lastTime = now;
+          lastMoveTime = now;
+        }
+      };
+
+      const handleTouchEnd = () => {
+        if (!touchActive) return;
+        const wasHorizontal = axisLock === "horizontal";
+        touchActive = false;
+        axisLock = "undecided";
+
+        if (!wasHorizontal) return;
+
+        const st = carouselSTRef.current;
+        if (!st) return;
+
+        const span = Math.max(1, st.end - st.start);
+        const progress = gsap.utils.clamp(
+          0,
+          1,
+          (st.scroll() - st.start) / span,
+        );
+        const floatIndex = progress * maxIndex;
+        const isFreshVelocity = performance.now() - lastMoveTime < 120;
+
+        let targetIndex: number;
+        if (isFreshVelocity && Math.abs(vx) > 0.35 && Math.abs(totalDx) > 24) {
+          targetIndex = vx < 0 ? Math.ceil(floatIndex) : Math.floor(floatIndex);
+        } else {
+          targetIndex = Math.round(floatIndex);
+        }
+
+        scrollToSkill(gsap.utils.clamp(0, maxIndex, targetIndex), {
+          duration: 0.38,
+          ease: "power3.out",
+        });
+      };
+
+      const handleWheel = (e: WheelEvent) => {
+        const isShiftWheel = e.shiftKey && Math.abs(e.deltaY) > 0;
+        const isHorizontalAxis =
+          Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.25 &&
+          Math.abs(e.deltaX) > 1;
+
+        if (!isHorizontalAxis && !isShiftWheel) {
+          scrollTweenRef.current?.kill();
+          wheelTargetScroll = null;
+          return;
+        }
+
+        const st = carouselSTRef.current;
+        if (!st || !isAtCarousel(st)) return;
+
+        const baseDelta = isShiftWheel ? e.deltaY : e.deltaX;
+        const multiplier =
+          e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerWidth : 1;
+        const deltaPx = baseDelta * multiplier;
+        if (deltaPx === 0) return;
+
+        const currentY = st.scroll();
+        const canMove =
+          (deltaPx > 0 && currentY < st.end - 1) ||
+          (deltaPx < 0 && currentY > st.start + 1);
+        const now = performance.now();
+        const isRecentHorizontal = now - lastHorizontalWheelTime < 500;
+
+        if (!canMove && !isRecentHorizontal) return;
+
+        lastHorizontalWheelTime = now;
+        e.preventDefault();
+        (
+          e as WheelEvent & { lenisStopPropagation?: boolean }
+        ).lenisStopPropagation = true;
+
+        const stepScroll = (st.end - st.start) / maxIndex;
+        const stepVisualPx = Math.max(1, getStepVisualPx());
+        const deltaScroll = deltaPx * (stepScroll / stepVisualPx);
+        const baseTarget =
+          wheelTargetScroll !== null ? wheelTargetScroll : currentY;
+        const nextTarget = gsap.utils.clamp(
+          st.start,
+          st.end,
+          baseTarget + deltaScroll,
+        );
+        wheelTargetScroll = nextTarget;
+
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          setScrollPosition(nextTarget);
+          wheelTargetScroll = null;
+          return;
+        }
+
+        scrollTweenRef.current?.kill();
+        const proxy = { y: currentY };
+        scrollTweenRef.current = gsap.to(proxy, {
+          y: nextTarget,
+          duration: 0.42,
+          ease: "power2.out",
+          onUpdate: () => {
+            setScrollPosition(proxy.y);
+          },
+          onComplete: () => {
+            setScrollPosition(nextTarget);
+            scrollTweenRef.current = null;
+            wheelTargetScroll = null;
+          },
+        });
+      };
+
+      window.addEventListener("touchstart", handleTouchStart, {
         passive: true,
       });
-      window.addEventListener("touchstart", cancelProgrammaticScroll, {
-        passive: true,
+      window.addEventListener("touchmove", handleTouchMove, {
+        passive: false,
+      });
+      window.addEventListener("touchend", handleTouchEnd, { passive: true });
+      window.addEventListener("touchcancel", handleTouchEnd, { passive: true });
+      window.addEventListener("wheel", handleWheel, {
+        passive: false,
+        capture: true,
       });
 
       return () => {
-        window.removeEventListener("wheel", cancelProgrammaticScroll);
-        window.removeEventListener("touchstart", cancelProgrammaticScroll);
+        window.removeEventListener("touchstart", handleTouchStart);
+        window.removeEventListener("touchmove", handleTouchMove);
+        window.removeEventListener("touchend", handleTouchEnd);
+        window.removeEventListener("touchcancel", handleTouchEnd);
+        window.removeEventListener("wheel", handleWheel, { capture: true });
         scrollTweenRef.current?.kill();
       };
-    }, []);
-
-    const scrollToSkill = useCallback((index: number) => {
-      const st = carouselSTRef.current;
-      if (!st) return;
-
-      const maxIndex = SOFT_SKILLS_DATA.length - 1;
-      const rawTarget = st.start + (index / maxIndex) * (st.end - st.start);
-      const targetScroll =
-        index === 0
-          ? Math.ceil(rawTarget)
-          : index === maxIndex
-            ? Math.floor(rawTarget)
-            : Math.round(rawTarget);
-
-      const currentScroll = st.scroll();
-      if (Math.abs(targetScroll - currentScroll) < 2) return;
-
-      scrollTweenRef.current?.kill();
-
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        st.scroll(targetScroll);
-        return;
-      }
-
-      const stepDistance = Math.abs(index - activeSkillIndexRef.current);
-      const duration = Math.min(
-        1.05,
-        Math.max(0.55, 0.45 + stepDistance * 0.2),
-      );
-      const proxy = { y: currentScroll };
-
-      scrollTweenRef.current = gsap.to(proxy, {
-        y: targetScroll,
-        duration,
-        ease: "power2.inOut",
-        onUpdate: () => {
-          st.scroll(proxy.y);
-        },
-        onComplete: () => {
-          st.scroll(targetScroll);
-          scrollTweenRef.current = null;
-        },
-      });
-    }, []);
+    }, [scrollToSkill, setScrollPosition]);
 
     const activeSkill =
       SOFT_SKILLS_DATA[activeSkillIndex] ?? SOFT_SKILLS_DATA[0];
