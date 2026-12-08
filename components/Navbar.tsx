@@ -1,12 +1,15 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useLayoutEffect } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { twMerge } from "tailwind-merge";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 import Card from "@/components/Card";
 import Icon from "@/components/Icon";
@@ -60,21 +63,6 @@ let previousIndicatorState: {
   width: number;
   color: ColorType;
 } | null = null;
-let cachedExpandedPositions: { left: number; width: number }[] = [];
-let cachedTextWidths: number[] = [];
-
-const fallbackWidths = [144, 104, 144];
-const fallbackTextWidths = [96, 56, 96];
-
-const getExpandedFallback = (index: number) => {
-  let left = 0;
-  for (let i = 0; i < index; i++) {
-    left += (cachedExpandedPositions[i]?.width ?? fallbackWidths[i]) + 6;
-  }
-  const width =
-    cachedExpandedPositions[index]?.width ?? fallbackWidths[index] ?? 104;
-  return { left, width };
-};
 
 export interface NavbarProps {
   className?: string;
@@ -82,25 +70,38 @@ export interface NavbarProps {
 
 export default function Navbar({ className }: NavbarProps = {}) {
   const pathname = usePathname();
+  const locale = useLocale();
   const t = useTranslations("Navbar");
   const navRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
   const [isScrolled, setIsScrolled] = useState(wasScrolledGlobal);
-  const [, setMeasureTick] = useState(0);
+  const [measuredIndicator, setMeasuredIndicator] = useState<{
+    left: number;
+    width: number;
+  } | null>(null);
 
   const isNewRoute =
     previousIndicatorState !== null &&
     previousIndicatorState.pathname !== pathname;
   const [animatingRoute, setAnimatingRoute] = useState(isNewRoute);
+  const [isRouteTransition, setIsRouteTransition] = useState(isNewRoute);
 
   useEffect(() => {
-    if (animatingRoute) {
-      const timer = setTimeout(() => {
-        setAnimatingRoute(false);
-      }, 20);
-      return () => clearTimeout(timer);
-    }
+    if (!animatingRoute) return;
+    const timer = setTimeout(() => {
+      setAnimatingRoute(false);
+    }, 20);
+    return () => clearTimeout(timer);
   }, [animatingRoute]);
+
+  useEffect(() => {
+    if (!isRouteTransition) return;
+    const timer = setTimeout(() => {
+      setIsRouteTransition(false);
+    }, 420);
+    return () => clearTimeout(timer);
+  }, [isRouteTransition]);
 
   const links: NavbarLink[] = [
     {
@@ -136,99 +137,57 @@ export default function Navbar({ className }: NavbarProps = {}) {
     ? currentLink.color
     : "primary";
 
-  // Mesure et mémorisation des dimensions de tous les liens à l'état étendu
-  const measureExpandedLinks = () => {
-    if (isScrolled) return;
-    let changed = false;
-    links.forEach((_, i) => {
-      const el = itemRefs.current[i];
-      if (el && el.offsetWidth > 48) {
-        if (
-          !cachedExpandedPositions[i] ||
-          cachedExpandedPositions[i].left !== el.offsetLeft ||
-          cachedExpandedPositions[i].width !== el.offsetWidth
-        ) {
-          cachedExpandedPositions[i] = {
-            left: el.offsetLeft,
-            width: el.offsetWidth,
-          };
-          changed = true;
-        }
-        const span = el.querySelector("span");
-        if (span && span.scrollWidth > 20) {
-          if (cachedTextWidths[i] !== span.scrollWidth) {
-            cachedTextWidths[i] = span.scrollWidth;
-            changed = true;
-          }
-        }
-      }
-    });
-    if (changed) {
-      setMeasureTick((prev) => prev + 1);
+  // Mesure réelle de l'item actif via ResizeObserver (s'adapte au scroll, aux traductions et au viewport)
+  useIsomorphicLayoutEffect(() => {
+    if (activeIndex === -1) {
+      setMeasuredIndicator(null);
+      return;
     }
-  };
 
-  useEffect(() => {
-    if (!isScrolled) {
-      measureExpandedLinks();
-      const timer = setTimeout(measureExpandedLinks, 420);
-      return () => clearTimeout(timer);
-    }
-  }, [isScrolled, pathname, t]);
-
-  useEffect(() => {
-    if (typeof document !== "undefined" && document.fonts) {
-      document.fonts.ready.then(() => {
-        if (!isScrolled) {
-          measureExpandedLinks();
-        }
-      });
-    }
-  }, [isScrolled]);
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (!isScrolled) {
-        measureExpandedLinks();
-      }
+    let isDisposed = false;
+    const updateIndicator = () => {
+      if (isDisposed) return;
+      const el = itemRefs.current[activeIndex];
+      if (!el) return;
+      const left = el.offsetLeft;
+      const width = el.offsetWidth;
+      setMeasuredIndicator((prev) =>
+        prev && prev.left === left && prev.width === width
+          ? prev
+          : { left, width },
+      );
     };
 
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, [isScrolled]);
+    updateIndicator();
 
-  // Position et largeur cibles pour l'état actuel
-  let targetLeft = 0;
-  let targetWidth = 40;
+    const ro = new ResizeObserver(updateIndicator);
+    if (listRef.current) ro.observe(listRef.current);
+    itemRefs.current.forEach((el) => {
+      if (el) ro.observe(el);
+    });
 
-  if (activeIndex !== -1) {
-    if (isScrolled) {
-      targetWidth = 40;
-      targetLeft = activeIndex * 46; // 40px cercle + 6px (gap-1.5)
-    } else {
-      const cached = cachedExpandedPositions[activeIndex];
-      if (cached && cached.width > 48) {
-        targetLeft = cached.left;
-        targetWidth = cached.width;
-      } else {
-        const fallback = getExpandedFallback(activeIndex);
-        targetLeft = fallback.left;
-        targetWidth = fallback.width;
-      }
+    if (typeof document !== "undefined" && document.fonts) {
+      document.fonts.ready.then(updateIndicator);
     }
-  }
+
+    return () => {
+      isDisposed = true;
+      ro.disconnect();
+    };
+  }, [activeIndex, locale]);
 
   // Si on arrive depuis une autre page, on démarre à la position et couleur de la page précédente
   // pour que la transition CSS glisse fluidement vers le nouveau lien
-  const indicatorLeft =
+  const currentIndicator =
     animatingRoute && previousIndicatorState
-      ? previousIndicatorState.left
-      : targetLeft;
+      ? {
+          left: previousIndicatorState.left,
+          width: previousIndicatorState.width,
+        }
+      : measuredIndicator;
 
-  const indicatorWidth =
-    animatingRoute && previousIndicatorState
-      ? previousIndicatorState.width
-      : targetWidth;
+  const indicatorLeft = currentIndicator?.left ?? 0;
+  const indicatorWidth = currentIndicator?.width ?? 0;
 
   const displayColor: ColorType =
     animatingRoute && previousIndicatorState
@@ -237,19 +196,18 @@ export default function Navbar({ className }: NavbarProps = {}) {
 
   // Maintien à jour de previousIndicatorState une fois stabilisé
   useEffect(() => {
-    if (!animatingRoute && activeIndex !== -1) {
+    if (!animatingRoute && measuredIndicator && activeIndex !== -1) {
       previousIndicatorState = {
         pathname,
-        left: targetLeft,
-        width: targetWidth,
+        left: measuredIndicator.left,
+        width: measuredIndicator.width,
         color: currentLinkColor,
       };
     }
   }, [
     animatingRoute,
     pathname,
-    targetLeft,
-    targetWidth,
+    measuredIndicator,
     currentLinkColor,
     activeIndex,
   ]);
@@ -328,14 +286,15 @@ export default function Navbar({ className }: NavbarProps = {}) {
           aria-label={t("mainNavigation")}
           className="flex items-center gap-2"
         >
-          <ul className="relative flex items-center gap-1.5">
+          <ul ref={listRef} className="relative flex items-center gap-1.5">
             {/* Sliding active indicator (comme LocaleSwitcher avec fondu croisé de couleur comme ProjectBackgroundGlow) */}
             {activeIndex !== -1 && (
               <div
                 aria-hidden="true"
                 className={twMerge(
                   "absolute top-0 bottom-0 rounded-full pointer-events-none overflow-hidden z-0 shadow-xs",
-                  "transition-[transform,width] duration-400 ease-in-out will-change-transform",
+                  isRouteTransition &&
+                    "transition-[transform,width] duration-400 ease-in-out will-change-transform",
                   indicatorWidth > 0 ? "opacity-100" : "opacity-0",
                 )}
                 style={{
@@ -374,8 +333,6 @@ export default function Navbar({ className }: NavbarProps = {}) {
             {links.map((link, index) => {
               const active = isLinkActive(link.href);
               const colorConfig = colorStyles[link.color];
-              const textWidth =
-                cachedTextWidths[index] ?? fallbackTextWidths[index] ?? 90;
 
               return (
                 <li
@@ -395,7 +352,7 @@ export default function Navbar({ className }: NavbarProps = {}) {
                       active
                         ? "text-grey-darkest font-semibold hover:text-grey-darkest hover:bg-transparent"
                         : `text-grey-light ${colorConfig.hover}`,
-                      isScrolled ? "px-2" : "px-3",
+                      isScrolled ? "px-2" : "px-2 md:px-3",
                     )}
                   >
                     <Icon
@@ -406,16 +363,16 @@ export default function Navbar({ className }: NavbarProps = {}) {
                       )}
                     />
                     <span
-                      style={{
-                        maxWidth: isScrolled ? "0px" : `${textWidth}px`,
-                      }}
                       className={twMerge(
-                        "overflow-hidden whitespace-nowrap text-xs font-semibold uppercase select-none hidden md:inline-block",
-                        "transition-[max-width,opacity,margin] duration-400 ease-in-out",
-                        isScrolled ? "opacity-0 ml-0" : "opacity-100 ml-2",
+                        "hidden md:grid transition-[grid-template-columns,opacity,margin] duration-400 ease-in-out",
+                        isScrolled
+                          ? "grid-cols-[0fr] opacity-0 ml-0"
+                          : "grid-cols-[1fr] opacity-100 ml-2",
                       )}
                     >
-                      {link.label}
+                      <span className="min-w-0 overflow-hidden whitespace-nowrap text-xs font-semibold uppercase select-none">
+                        {link.label}
+                      </span>
                     </span>
                   </Link>
                 </li>
