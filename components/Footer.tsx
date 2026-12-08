@@ -53,7 +53,7 @@ export default function Footer({ className }: FooterProps) {
     >
       <div
         ref={contentRef}
-        className="bg-grey-dark flex flex-col-reverse md:flex-row justify-between items-start md:items-center gap-4 px-6 sm:px-16 md:px-28 py-6 md:py-12 rounded-t-2xl mx-4 will-change-transform"
+        className="bg-grey-dark flex flex-col-reverse md:flex-row justify-between items-start md:items-center gap-4 px-6 sm:px-16 md:px-28 py-6 max-md:pb-[calc(6rem+env(safe-area-inset-bottom))] md:py-12 rounded-t-2xl mx-4 will-change-transform"
       >
         {/* Left Column: Contact Information */}
         <div className="flex flex-col gap-.5 text-xs sm:text-sm text-grey-lighter">
