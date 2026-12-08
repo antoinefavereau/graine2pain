@@ -162,6 +162,16 @@ export default function About() {
         const p1 = stage.heroToHard;
         const rawP2 = Math.min(1, Math.max(0, stage.hardToSoft));
         const p2 = 1 - Math.pow(1 - rawP2, 3);
+        const vh = window.innerHeight;
+        const isDesktop = window.innerWidth >= 768;
+        const softStage = firstSoftSkillImgRef.current?.closest<HTMLElement>(
+          "[data-soft-skills-stage]",
+        );
+        const stageH = softStage?.clientHeight || vh;
+        const bottomPadPx = Math.max(0, vh - stageH);
+        const softHeightDvh = (((isDesktop ? 0.6 : 0.56) * stageH) / vh) * 100;
+        const softBottomDvh =
+          ((bottomPadPx + (isDesktop ? 0.19 : 0.22) * stageH) / vh) * 100;
 
         const xVw = gsap.utils.interpolate(getInitialXVw(), 0, p1);
         const scale = gsap.utils.interpolate(
@@ -171,17 +181,16 @@ export default function About() {
         );
         const heightDvh = gsap.utils.interpolate(
           gsap.utils.interpolate(getInitialHeightDvh(), 60, p1),
-          60,
+          softHeightDvh,
           p2,
         );
         const baseBottomDvh = getBaseBottomDvh();
         const targetBottomDvh = gsap.utils.interpolate(
           gsap.utils.interpolate(baseBottomDvh, 8, p1),
-          19,
+          softBottomDvh,
           p2,
         );
-        const yPx =
-          ((baseBottomDvh - targetBottomDvh) / 100) * window.innerHeight;
+        const yPx = ((baseBottomDvh - targetBottomDvh) / 100) * vh;
         const realScale = gsap.utils.interpolate(1.35, 1, p2);
 
         gsap.set(athenaWrapper, {

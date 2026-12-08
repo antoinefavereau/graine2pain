@@ -195,6 +195,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
           const easedEntry = 1 - Math.pow(1 - entry, 3);
           const vw = window.innerWidth;
           const vh = window.innerHeight;
+          const stageH = stageBackRef.current?.clientHeight || vh;
 
           const stageTransform = `translate3d(0, ${(entry - easedEntry) * vh}px, 0)`;
           if (stageBackRef.current) {
@@ -215,18 +216,18 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
               sign *
               Math.max(
                 (sampleStops(X_STOPS_DESKTOP, d) / 100) * vw,
-                (sampleStops(X_STOPS_MIN_VH, d) / 100) * vh,
+                (sampleStops(X_STOPS_MIN_VH, d) / 100) * stageH,
               );
             const scale = sampleStops(SCALE_STOPS, d);
             const yDvh = sampleStops(Y_STOPS, d);
             const baseOpacity = sampleStops(OPACITY_STOPS, d);
 
             const extraXPx =
-              i > 0 ? (1 - easedEntry) * Math.max(0.14 * vw, 0.18 * vh) : 0;
+              i > 0 ? (1 - easedEntry) * Math.max(0.14 * vw, 0.18 * stageH) : 0;
             const itemOpacity = i > 0 ? baseOpacity * easedEntry : baseOpacity;
 
             const xPx = baseXPx + extraXPx;
-            const yPx = (yDvh / 100) * vh;
+            const yPx = (yDvh / 100) * stageH;
 
             item.style.transform = `translate3d(calc(-50% + ${xPx}px), ${yPx}px, 0) scale(${scale})`;
             item.style.zIndex = String(Math.round(30 - d * 5));
@@ -578,9 +579,10 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
         {...props}
       >
         <div className="absolute inset-0 z-5">
-          <div className="sticky top-0 h-dvh w-full overflow-x-clip">
+          <div className="sticky top-0 h-dvh w-full max-md:pb-[calc(6rem+env(safe-area-inset-bottom))] overflow-x-clip">
             <div
               ref={stageBackRef}
+              data-soft-skills-stage
               className="relative h-full w-full will-change-transform"
             >
               {SOFT_SKILLS_DATA.map((skill, index) => (
@@ -601,7 +603,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                     }
                   }}
                   className={twMerge(
-                    "absolute bottom-[19dvh] left-1/2 origin-bottom will-change-transform select-none",
+                    "absolute bottom-[22%] md:bottom-[19%] left-1/2 h-[56%] md:h-[60%] origin-bottom will-change-transform select-none",
                     index === activeSkillIndex
                       ? "cursor-default"
                       : "cursor-pointer",
@@ -627,7 +629,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                   <div
                     ref={index === 0 ? firstItemImageRef : undefined}
                     style={index === 0 ? { visibility: "hidden" } : undefined}
-                    className="relative w-[27dvh] h-[60dvh]"
+                    className="relative h-full aspect-9/20"
                   >
                     <Image
                       src={skill.image}
@@ -645,14 +647,14 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
         </div>
 
         <div className="absolute inset-0 z-15">
-          <div className="sticky top-0 h-dvh w-full overflow-x-clip">
+          <div className="sticky top-0 h-dvh w-full max-md:pb-[calc(6rem+env(safe-area-inset-bottom))] overflow-x-clip">
             <div
               ref={stageFrontRef}
               className="relative h-full w-full will-change-transform"
             >
               {/* Card pill fixe sous le soft skill actif */}
               <Card
-                wrapperClassName="absolute top-[81dvh] left-1/2 -translate-x-1/2 z-[32] pointer-events-none"
+                wrapperClassName="absolute top-[78%] md:top-[81%] left-1/2 -translate-x-1/2 z-[32] pointer-events-none"
                 className="grid px-5 py-3 text-sm sm:text-base font-bold bg-grey-darker rounded-full before:rounded-full"
                 aria-hidden="true"
               >
@@ -677,7 +679,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                   tabIndex={-1}
                   onClick={() => scrollToSkill(index)}
                   className={twMerge(
-                    "absolute top-[81dvh] left-1/2 z-35 origin-top py-3 text-sm sm:text-base whitespace-nowrap will-change-transform select-none",
+                    "absolute top-[78%] md:top-[81%] left-1/2 z-35 origin-top py-3 text-sm sm:text-base whitespace-nowrap will-change-transform select-none",
                     index === activeSkillIndex
                       ? "cursor-default"
                       : "cursor-pointer",
@@ -690,7 +692,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
               {/* Bulle commentaire Figma violette fixe (réécrite à chaque soft skill) */}
               <div
                 ref={bubbleRef}
-                className="absolute top-[44dvh] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-[calc(50%+5dvh)] z-40 w-[230px] sm:w-[260px] opacity-0 pointer-events-none will-change-transform"
+                className="absolute top-[44%] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-[calc(50%+5dvh)] z-40 w-[230px] sm:w-[260px] opacity-0 pointer-events-none will-change-transform"
               >
                 <div
                   ref={cursorTargetRef}
@@ -721,7 +723,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
               {/* Jauge MBTI en bas de section */}
               <div
                 ref={mbtiRef}
-                className="absolute bottom-[3dvh] left-1/2 -translate-x-1/2 z-35 w-[min(90vw,560px)] opacity-0 pointer-events-none"
+                className="absolute bottom-0 md:bottom-[3%] left-1/2 -translate-x-1/2 z-35 w-[min(90vw,560px)] opacity-0 pointer-events-none"
               >
                 <div className="flex items-baseline justify-between mb-2 text-xs sm:text-sm">
                   <div className="flex items-baseline gap-2">
