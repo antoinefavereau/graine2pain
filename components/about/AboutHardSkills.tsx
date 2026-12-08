@@ -31,6 +31,9 @@ gsap.registerPlugin(ScrollTrigger);
 const PILL_CLASS =
   "inline-flex items-center rounded-full border border-grey-base/70 bg-grey-black/30 px-2.5 py-0.5 text-xs text-grey-lighter whitespace-nowrap";
 
+const MOBILE_STACK_WRAPPER_CLASS =
+  "max-md:col-start-1 max-md:row-start-1 max-md:min-w-0 opacity-0 md:will-change-transform pointer-events-auto";
+
 const GOOGLE_LETTERS = [
   { char: "G", color: "#4285F4" },
   { char: "o", color: "#EA4335" },
@@ -158,26 +161,23 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
           ),
         );
 
-        gsap.set(
-          [...softwareSections.slice(1), ...methodologySections.slice(1)],
-          {
-            height: 0,
-            opacity: 0,
-          },
-        );
+        const createTimeline = () =>
+          gsap.timeline({
+            scrollTrigger: {
+              trigger: track,
+              scroller: document.body,
+              start: "top top",
+              end: "bottom bottom",
+              scrub: 1,
+              invalidateOnRefresh: true,
+            },
+          });
 
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: track,
-            scroller: document.body,
-            start: "top top",
-            end: "bottom bottom",
-            scrub: 1,
-            invalidateOnRefresh: true,
-          },
-        });
-
-        const addSkeletonReveal = (el: HTMLElement, duration = 0.85) => {
+        const addSkeletonReveal = (
+          tl: gsap.core.Timeline,
+          el: HTMLElement,
+          duration = 0.85,
+        ) => {
           const proxy = { value: 1 };
           el.style.setProperty("--skeleton", "1");
           tl.fromTo(
@@ -195,74 +195,197 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
           );
         };
 
-        // 1. Bloc 1 entre avec son titre et la première section en skeleton
-        tl.fromTo(
-          softwareBlock,
-          { x: -60, opacity: 0 },
-          { x: 0, opacity: 1, duration: 0.9, ease: "power2.out" },
-        );
+        const addSectionReveals = (
+          tl: gsap.core.Timeline,
+          sections: HTMLElement[],
+        ) => {
+          sections.forEach((section, index) => {
+            addSkeletonReveal(tl, section);
 
-        // 2. Révélation de chaque section + expansion de la suivante en skeleton
-        softwareSections.forEach((section, index) => {
-          addSkeletonReveal(section);
+            const nextSection = sections[index + 1];
+            if (nextSection) {
+              tl.fromTo(
+                nextSection,
+                { height: 0, opacity: 0 },
+                {
+                  height: "auto",
+                  opacity: 1,
+                  duration: 0.85,
+                  ease: "power2.out",
+                  immediateRender: false,
+                },
+                "<",
+              );
+            }
+          });
+        };
 
-          const nextSection = softwareSections[index + 1];
-          if (nextSection) {
-            tl.fromTo(
-              nextSection,
-              { height: 0, opacity: 0 },
+        const resetCollapsedSections = () => {
+          gsap.set(
+            [...softwareSections.slice(1), ...methodologySections.slice(1)],
+            {
+              height: 0,
+              opacity: 0,
+            },
+          );
+        };
+
+        const mm = gsap.matchMedia();
+
+        mm.add("(min-width: 768px)", () => {
+          resetCollapsedSections();
+          const tl = createTimeline();
+
+          // 1. Bloc 1 entre avec son titre et la première section en skeleton
+          tl.fromTo(
+            softwareBlock,
+            { x: -60, opacity: 0 },
+            { x: 0, opacity: 1, duration: 0.9, ease: "power2.out" },
+          );
+
+          // 2. Révélation de chaque section + expansion de la suivante en skeleton
+          addSectionReveals(tl, softwareSections);
+
+          // 3. Bloc 2 arrive pendant la révélation de la dernière section du Bloc 1
+          tl.fromTo(
+            methodologiesBlock,
+            { x: 60, opacity: 0 },
+            { x: 0, opacity: 1, duration: 0.9, ease: "power2.out" },
+            "<+=0.2",
+          );
+
+          // 4. Révélation séquentielle des sections du Bloc 2
+          addSectionReveals(tl, methodologySections);
+
+          // 5. Bloc 3 (Google Skills) arrive en skeleton pendant la dernière révélation
+          tl.fromTo(
+            googleSkillsBlock,
+            { x: 60, opacity: 0 },
+            { x: 0, opacity: 1, duration: 0.85, ease: "power2.out" },
+            "<+=0.2",
+          );
+
+          // 6. Révélation des tags Google Skills puis pause en fin de section
+          addSkeletonReveal(tl, googleSkillsBlock, 0.8);
+          tl.to({}, { duration: 0.6 });
+        });
+
+        mm.add("(max-width: 767.98px)", () => {
+          const softwareTitle = softwareBlock.querySelector("h3");
+          const methodologiesTitle = methodologiesBlock.querySelector("h3");
+          const titles = [softwareTitle, methodologiesTitle].filter(
+            (el): el is HTMLHeadingElement => el !== null,
+          );
+
+          gsap.set([...softwareSections, ...methodologySections], {
+            height: "auto",
+            opacity: 1,
+          });
+          if (titles.length > 0) {
+            gsap.set(titles, { opacity: 1 });
+          }
+          [
+            ...softwareSections,
+            ...methodologySections,
+            googleSkillsBlock,
+          ].forEach((el) => {
+            el.style.setProperty("--skeleton", "0");
+          });
+          gsap.set([softwareBlock, methodologiesBlock, googleSkillsBlock], {
+            x: 0,
+            y: "100dvh",
+            opacity: 1,
+          });
+
+          const tl = createTimeline();
+
+          // 1. Bloc 1 glisse directement à sa place définitive
+          tl.to(softwareBlock, {
+            x: 0,
+            y: 0,
+            duration: 0.9,
+            ease: "power2.out",
+          });
+
+          // 2. Bloc 2 arrive par-dessus à sa place définitive en laissant le titre du Bloc 1 visible
+          tl.to(
+            methodologiesBlock,
+            {
+              x: 0,
+              y: 0,
+              duration: 0.9,
+              ease: "power2.out",
+            },
+            "+=0.5",
+          ).to(
+            softwareSections,
+            {
+              opacity: 0,
+              duration: 0.5,
+              ease: "power1.out",
+            },
+            "<",
+          );
+          if (softwareTitle) {
+            tl.to(
+              softwareTitle,
               {
-                height: "auto",
-                opacity: 1,
-                duration: 0.85,
+                opacity: 0.65,
+                duration: 0.9,
                 ease: "power2.out",
-                immediateRender: false,
               },
               "<",
             );
           }
-        });
 
-        // 3. Bloc 2 arrive pendant la révélation de la dernière section du Bloc 1
-        tl.fromTo(
-          methodologiesBlock,
-          { x: 60, opacity: 0 },
-          { x: 0, opacity: 1, duration: 0.9, ease: "power2.out" },
-          "<+=0.2",
-        );
-
-        // 4. Révélation séquentielle des sections du Bloc 2
-        methodologySections.forEach((section, index) => {
-          addSkeletonReveal(section);
-
-          const nextSection = methodologySections[index + 1];
-          if (nextSection) {
-            tl.fromTo(
-              nextSection,
-              { height: 0, opacity: 0 },
+          // 3. Bloc 3 arrive au premier plan à sa place définitive en laissant les titres des Blocs 1 et 2 visibles
+          tl.to(
+            googleSkillsBlock,
+            {
+              x: 0,
+              y: 0,
+              duration: 0.85,
+              ease: "power2.out",
+            },
+            "+=0.5",
+          ).to(
+            methodologySections,
+            {
+              opacity: 0,
+              duration: 0.5,
+              ease: "power1.out",
+            },
+            "<",
+          );
+          if (softwareTitle) {
+            tl.to(
+              softwareTitle,
               {
-                height: "auto",
-                opacity: 1,
+                opacity: 0.45,
                 duration: 0.85,
                 ease: "power2.out",
-                immediateRender: false,
               },
               "<",
             );
           }
+          if (methodologiesTitle) {
+            tl.to(
+              methodologiesTitle,
+              {
+                opacity: 0.65,
+                duration: 0.85,
+                ease: "power2.out",
+              },
+              "<",
+            );
+          }
+
+          tl.to({}, { duration: 0.7 });
         });
 
-        // 5. Bloc 3 (Google Skills) arrive en skeleton pendant la dernière révélation
-        tl.fromTo(
-          googleSkillsBlock,
-          { x: 60, opacity: 0 },
-          { x: 0, opacity: 1, duration: 0.85, ease: "power2.out" },
-          "<+=0.2",
-        );
-
-        // 6. Révélation des tags Google Skills puis pause en fin de section
-        addSkeletonReveal(googleSkillsBlock, 0.8);
-        tl.to({}, { duration: 0.6 });
+        return () => {
+          mm.revert();
+        };
       },
       { scope: trackRef },
     );
@@ -276,12 +399,15 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
         )}
         {...props}
       >
-        <div className="sticky top-0 h-dvh w-full flex flex-col items-start pt-40 sm:pt-44 md:pt-52 lg:pt-60 px-6 sm:px-10 lg:px-14 overflow-hidden">
+        <div className="sticky top-0 h-dvh w-full max-md:grid max-md:grid-cols-1 max-md:content-end max-md:pt-36 md:flex md:flex-col md:items-start md:pt-52 lg:pt-60 md:px-10 lg:px-14 overflow-clip">
           {/* Bloc 1 : Logiciels principaux (Gauche) */}
           <Card
             ref={softwareBlockRef}
-            wrapperClassName="w-full max-w-[270px] lg:max-w-[290px] opacity-0 will-change-transform pointer-events-auto"
-            className="p-5 flex flex-col"
+            wrapperClassName={twMerge(
+              MOBILE_STACK_WRAPPER_CLASS,
+              "max-md:z-10 max-md:mt-0 w-full md:max-w-[270px] lg:max-w-[290px]",
+            )}
+            className="p-5 flex flex-col max-md:h-full"
           >
             <h3 className="text-lg sm:text-xl font-bold text-grey-lighter mb-4">
               {t("hardSkills.softwareTitle")}
@@ -294,7 +420,7 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
                 style={{ "--skeleton": 1 } as CSSProperties}
                 className={
                   categoryIndex > 0
-                    ? "overflow-hidden h-0 opacity-0"
+                    ? "md:overflow-hidden md:h-0 md:opacity-0"
                     : undefined
                 }
               >
@@ -350,12 +476,15 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
           </Card>
 
           {/* Colonne droite : Méthodologies + Google Skills */}
-          <div className="mt-4 md:mt-0 md:absolute md:top-24 lg:top-28 md:bottom-10 lg:bottom-12 md:right-10 lg:right-14 flex flex-col justify-between items-start gap-4 w-full md:max-w-[330px] lg:max-w-[375px] xl:max-w-[400px]">
+          <div className="contents md:flex md:flex-col md:justify-between md:items-start md:gap-4 md:absolute md:top-24 lg:top-28 md:bottom-10 lg:bottom-12 md:right-10 lg:right-14 md:w-full md:max-w-[330px] lg:max-w-[375px] xl:max-w-[400px]">
             {/* Bloc 2 : Méthodologies (Haut droite) */}
             <Card
               ref={methodologiesBlockRef}
-              wrapperClassName="w-full opacity-0 will-change-transform pointer-events-auto"
-              className="p-5 flex flex-col"
+              wrapperClassName={twMerge(
+                MOBILE_STACK_WRAPPER_CLASS,
+                "max-md:z-20 max-md:mt-14 w-full",
+              )}
+              className="p-5 flex flex-col max-md:h-full"
             >
               <h3 className="text-lg sm:text-xl font-bold text-grey-lighter mb-4">
                 {t("hardSkills.methodologiesTitle")}
@@ -372,7 +501,7 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
                     style={{ "--skeleton": 1 } as CSSProperties}
                     className={
                       categoryIndex > 0
-                        ? "overflow-hidden h-0 opacity-0"
+                        ? "md:overflow-hidden md:h-0 md:opacity-0"
                         : undefined
                     }
                   >
@@ -408,23 +537,31 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
             </Card>
 
             {/* Bloc 3 : Tags Google Skills (Bas droite, regroupés en un seul bloc) */}
-            <div
+            <Card
               ref={googleSkillsBlockRef}
-              style={{ "--skeleton": 1 } as CSSProperties}
-              className="flex flex-col items-start gap-2.5 opacity-0 will-change-transform pointer-events-auto"
+              wrapperStyle={{ "--skeleton": 1 } as CSSProperties}
+              wrapperClassName={twMerge(
+                MOBILE_STACK_WRAPPER_CLASS,
+                "max-md:z-30 max-md:mt-28 max-md:w-full",
+              )}
+              className="p-5 flex flex-col items-start gap-2.5 max-md:h-full md:p-0 md:bg-transparent md:backdrop-blur-none md:rounded-none md:before:hidden"
             >
+              <h3 className="text-lg sm:text-xl font-bold text-grey-lighter mb-1.5 md:hidden">
+                {t("hardSkills.certificationsTitle")}
+              </h3>
               {HARD_SKILLS_DATA.certifications.map((certTitle) => (
                 <Card
                   key={certTitle}
-                  className="px-3.5 py-2 flex items-center gap-2 rounded-[14px] before:rounded-[14px]"
+                  wrapperClassName="max-md:w-full"
+                  className="px-3.5 py-2 flex items-center gap-2 rounded-[14px] before:rounded-[14px] max-md:backdrop-blur-none"
                 >
-                  <div className="skeleton-item rounded-md flex items-center gap-2">
+                  <div className="skeleton-item min-w-0 rounded-md flex items-center gap-2">
                     <Icon
                       name="verified"
                       style={{ fontVariationSettings: "'FILL' 1" }}
                       className="text-info-base text-[18px]! shrink-0"
                     />
-                    <p className="text-xs sm:text-sm text-grey-lighter whitespace-nowrap">
+                    <p className="text-xs sm:text-sm text-grey-lighter sm:whitespace-nowrap">
                       <span>{certTitle}</span>
                       <span className="mx-1.5 text-grey-base">—</span>
                       <span>
@@ -439,7 +576,7 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
                   </div>
                 </Card>
               ))}
-            </div>
+            </Card>
           </div>
         </div>
       </section>
