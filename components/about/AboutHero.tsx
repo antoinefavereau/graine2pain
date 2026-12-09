@@ -18,6 +18,8 @@ export default function AboutHero() {
 
   useGSAP(
     () => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
       // Animation d'entrée de la Card amenée par la souris d'Athéna
       if (cardRef.current && cursorRef.current) {
         const card = cardRef.current;
@@ -110,9 +112,9 @@ export default function AboutHero() {
         className="absolute bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-16 ms-4 right-4 sm:right-12 md:right-16 lg:right-28 max-w-md sm:max-w-lg lg:max-w-xl will-change-transform z-20"
       >
         <Card className="p-6 flex flex-col gap-2">
-          <h3 className="text-lg sm:text-xl font-bold text-grey-lighter">
+          <h2 className="text-lg sm:text-xl font-bold text-grey-lighter">
             {t("introTitle")}
-          </h3>
+          </h2>
           <p className="text-sm sm:text-base text-grey-lighter font-extralight">
             {t.rich("introText", {
               bold: (chunks) => <strong className="font-bold">{chunks}</strong>,
@@ -122,6 +124,7 @@ export default function AboutHero() {
           {/* Curseur Figma avec la main et le tag Moreau Athéna */}
           <div
             ref={cursorRef}
+            aria-hidden="true"
             className="absolute top-5 right-24 md:right-16 lg:right-8 z-30 pointer-events-none will-change-transform"
           >
             <Cursor title="Moreau Athéna" />
