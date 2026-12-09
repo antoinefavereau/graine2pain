@@ -560,7 +560,7 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
                 MOBILE_STACK_CARD_BOTTOM_PADDING_CLASS,
               )}
             >
-              <h3 className="text-lg sm:text-xl font-bold text-grey-lighter mb-1.5 md:hidden">
+              <h3 className="text-lg sm:text-xl font-bold text-grey-lighter mb-1.5 md:sr-only">
                 {t("hardSkills.certificationsTitle")}
               </h3>
               {HARD_SKILLS_DATA.certifications.map((certTitle) => (
@@ -579,11 +579,14 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
                       <span>{certTitle}</span>
                       <span className="mx-1.5 text-grey-base">—</span>
                       <span>
-                        {GOOGLE_LETTERS.map((letter, idx) => (
-                          <span key={idx} style={{ color: letter.color }}>
-                            {letter.char}
-                          </span>
-                        ))}{" "}
+                        <span className="sr-only">Google</span>
+                        <span aria-hidden="true">
+                          {GOOGLE_LETTERS.map((letter, idx) => (
+                            <span key={idx} style={{ color: letter.color }}>
+                              {letter.char}
+                            </span>
+                          ))}
+                        </span>{" "}
                         <span className="text-grey-base">Skills</span>
                       </span>
                     </p>
