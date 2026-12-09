@@ -20,6 +20,28 @@
   }
 }
 
+@keyframes navbar-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--navbar-enter-y, 20px), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-navbar-enter {
+  --navbar-enter-y: 20px;
+  animation: navbar-enter 0.6s cubic-bezier(0.45, 0, 0.55, 1) both;
+}
+
+@media (min-width: 768px) {
+  .animate-navbar-enter {
+    --navbar-enter-y: -20px;
+  }
+}
+
 .skeleton-item {
   position: relative;
 }
@@ -44,6 +66,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton-item::after {
+    animation: none;
+  }
+
+  .animate-navbar-enter {
     animation: none;
   }
 }

@@ -180,7 +180,8 @@ export default function About() {
       let cachedInitialHeightDvh = getInitialHeightDvh();
       let cachedBaseBottomDvh = getBaseBottomDvh();
       let cachedHardSkillsScale = getHardSkillsScale();
-      let lastHeightDvh: number | null = null;
+      let lastHeightDvh: number = cachedInitialHeightDvh;
+      let lastHandedOff: boolean | null = null;
       let lastSecondaryPct = "";
 
       const measureMetrics = () => {
@@ -193,6 +194,9 @@ export default function About() {
         cachedStageH = softStageEl?.clientHeight || cachedVh;
         cachedInitialXVw = getInitialXVw();
         cachedInitialHeightDvh = getInitialHeightDvh();
+        if (!athena.style.height) {
+          lastHeightDvh = cachedInitialHeightDvh;
+        }
         cachedBaseBottomDvh = getBaseBottomDvh();
         cachedHardSkillsScale = getHardSkillsScale();
       };
@@ -201,6 +205,8 @@ export default function About() {
 
       const syncHandoff = () => {
         const handedOff = stage.hardToSoft >= 0.9995;
+        if (handedOff === lastHandedOff) return;
+        lastHandedOff = handedOff;
         athenaWrapper.style.visibility = handedOff ? "hidden" : "visible";
         if (firstSoftSkillImgRef.current) {
           firstSoftSkillImgRef.current.style.visibility = handedOff
@@ -249,10 +255,7 @@ export default function About() {
           opacity: 1,
           force3D: true,
         });
-        if (
-          lastHeightDvh === null ||
-          Math.abs(heightDvh - lastHeightDvh) > 0.001
-        ) {
+        if (Math.abs(heightDvh - lastHeightDvh) > 0.001) {
           lastHeightDvh = heightDvh;
           athena.style.height = `${heightDvh}dvh`;
         }
@@ -401,7 +404,7 @@ export default function About() {
                 fill
                 priority
                 fetchPriority="high"
-                sizes="(max-width: 768px) 280px, 320px"
+                sizes="(max-width: 768px) 18vh, 24vh"
                 className="object-contain object-bottom"
               />
             </div>

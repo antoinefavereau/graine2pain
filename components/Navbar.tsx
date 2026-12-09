@@ -1,8 +1,6 @@
 "use client";
 
 import { useRef, useState, useEffect, useLayoutEffect } from "react";
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { twMerge } from "tailwind-merge";
@@ -74,10 +72,10 @@ export default function Navbar({ className }: NavbarProps = {}) {
   const locale = useLocale();
   const t = useTranslations("Navbar");
   const scrollContainerRef = useScrollContainer();
-  const navRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
   const [isScrolled, setIsScrolled] = useState(wasScrolledGlobal);
+  const [shouldAnimateEntrance] = useState(() => !hasAnimatedInitialEntrance);
   const [measuredIndicator, setMeasuredIndicator] = useState<{
     left: number;
     width: number;
@@ -254,29 +252,10 @@ export default function Navbar({ className }: NavbarProps = {}) {
     }
   }, [scrollContainerRef]);
 
-  // Entrance animation with smooth in-out ease — uniquement au premier chargement
-  useGSAP(
-    () => {
-      if (!navRef.current) return;
-      if (hasAnimatedInitialEntrance) return;
-      hasAnimatedInitialEntrance = true;
-
-      const enterY = window.innerWidth < 768 ? 20 : -20;
-
-      gsap.fromTo(
-        navRef.current,
-        { autoAlpha: 0, y: enterY },
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.6,
-          ease: "power2.inOut",
-          clearProps: "transform",
-        },
-      );
-    },
-    { scope: navRef },
-  );
+  // Marque l'animation d'entrée initiale comme jouée pour ne pas la rejouer lors des navigations suivantes
+  useEffect(() => {
+    hasAnimatedInitialEntrance = true;
+  }, []);
 
   return (
     <header
@@ -285,113 +264,120 @@ export default function Navbar({ className }: NavbarProps = {}) {
         className,
       )}
     >
-      <Card
-        ref={navRef}
-        wrapperClassName="fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50 flex justify-center pointer-events-none md:inset-x-auto md:bottom-auto md:top-6 md:right-8"
-        className="pointer-events-auto flex items-center py-2 px-3 rounded-full before:rounded-full gap-1.5"
-      >
-        <nav
-          aria-label={t("mainNavigation")}
-          className="flex flex-row-reverse md:flex-row items-center gap-2"
+      <div className="fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50 flex justify-center pointer-events-none md:inset-x-auto md:bottom-auto md:top-6 md:right-8">
+        <Card
+          wrapperClassName={
+            shouldAnimateEntrance ? "animate-navbar-enter" : undefined
+          }
+          className="pointer-events-auto flex items-center py-2 px-3 rounded-full before:rounded-full gap-1.5"
         >
-          <ul ref={listRef} className="relative flex items-center gap-1.5">
-            {/* Sliding active indicator (comme LocaleSwitcher avec fondu croisé de couleur comme ProjectBackgroundGlow) */}
-            {activeIndex !== -1 && (
-              <li
-                aria-hidden="true"
-                className={twMerge(
-                  "absolute top-0 bottom-0 rounded-full pointer-events-none overflow-hidden z-0 shadow-xs",
-                  isRouteTransition &&
-                    "transition-[transform,width] duration-400 ease-in-out will-change-transform",
-                  indicatorWidth > 0 ? "opacity-100" : "opacity-0",
-                )}
-                style={{
-                  transform: `translateX(${indicatorLeft}px)`,
-                  width: `${indicatorWidth}px`,
-                }}
-              >
-                {/* Couches de couleur à fondu croisé accéléré matériellement */}
-                <div
-                  className={twMerge(
-                    "absolute inset-0 rounded-full bg-primary-base transition-opacity duration-400 ease-in-out will-change-opacity",
-                    displayColor === "primary" ? "opacity-100" : "opacity-0",
-                  )}
-                />
-                <div
-                  className={twMerge(
-                    "absolute inset-0 rounded-full bg-secondary-base transition-opacity duration-400 ease-in-out will-change-opacity",
-                    displayColor === "secondary" ? "opacity-100" : "opacity-0",
-                  )}
-                />
-                <div
-                  className={twMerge(
-                    "absolute inset-0 rounded-full bg-warning-base transition-opacity duration-400 ease-in-out will-change-opacity",
-                    displayColor === "warning" ? "opacity-100" : "opacity-0",
-                  )}
-                />
-                <div
-                  className={twMerge(
-                    "absolute inset-0 rounded-full bg-info-base transition-opacity duration-400 ease-in-out will-change-opacity",
-                    displayColor === "info" ? "opacity-100" : "opacity-0",
-                  )}
-                />
-              </li>
-            )}
-
-            {links.map((link, index) => {
-              const active = isLinkActive(link.href);
-              const colorConfig = colorStyles[link.color];
-
-              return (
+          <nav
+            aria-label={t("mainNavigation")}
+            className="flex flex-row-reverse md:flex-row items-center gap-2"
+          >
+            <ul ref={listRef} className="relative flex items-center gap-1.5">
+              {/* Sliding active indicator (comme LocaleSwitcher avec fondu croisé de couleur comme ProjectBackgroundGlow) */}
+              {activeIndex !== -1 && (
                 <li
-                  key={link.href}
-                  ref={(el) => {
-                    itemRefs.current[index] = el;
+                  aria-hidden="true"
+                  className={twMerge(
+                    "absolute top-0 bottom-0 rounded-full pointer-events-none overflow-hidden z-0 shadow-xs",
+                    isRouteTransition &&
+                      "transition-[transform,width] duration-400 ease-in-out will-change-transform",
+                    indicatorWidth > 0 ? "opacity-100" : "opacity-0",
+                  )}
+                  style={{
+                    transform: `translateX(${indicatorLeft}px)`,
+                    width: `${indicatorWidth}px`,
                   }}
-                  className="relative z-10"
                 >
-                  <Link
-                    href={link.href}
-                    title={link.label}
-                    aria-label={link.label}
-                    aria-current={active ? "page" : undefined}
+                  {/* Couches de couleur à fondu croisé accéléré matériellement */}
+                  <div
                     className={twMerge(
-                      "h-10 min-w-10 rounded-full flex items-center justify-center cursor-pointer select-none",
-                      "transition-[padding,background-color,color] duration-400 ease-in-out",
-                      active
-                        ? "text-grey-darkest font-semibold hover:text-grey-darkest hover:bg-transparent"
-                        : `text-grey-light ${colorConfig.hover}`,
-                      isScrolled ? "px-2" : "px-2 md:px-3",
+                      "absolute inset-0 rounded-full bg-primary-base transition-opacity duration-400 ease-in-out will-change-opacity",
+                      displayColor === "primary" ? "opacity-100" : "opacity-0",
                     )}
+                  />
+                  <div
+                    className={twMerge(
+                      "absolute inset-0 rounded-full bg-secondary-base transition-opacity duration-400 ease-in-out will-change-opacity",
+                      displayColor === "secondary"
+                        ? "opacity-100"
+                        : "opacity-0",
+                    )}
+                  />
+                  <div
+                    className={twMerge(
+                      "absolute inset-0 rounded-full bg-warning-base transition-opacity duration-400 ease-in-out will-change-opacity",
+                      displayColor === "warning" ? "opacity-100" : "opacity-0",
+                    )}
+                  />
+                  <div
+                    className={twMerge(
+                      "absolute inset-0 rounded-full bg-info-base transition-opacity duration-400 ease-in-out will-change-opacity",
+                      displayColor === "info" ? "opacity-100" : "opacity-0",
+                    )}
+                  />
+                </li>
+              )}
+
+              {links.map((link, index) => {
+                const active = isLinkActive(link.href);
+                const colorConfig = colorStyles[link.color];
+
+                return (
+                  <li
+                    key={link.href}
+                    ref={(el) => {
+                      itemRefs.current[index] = el;
+                    }}
+                    className="relative z-10"
                   >
-                    <Icon
-                      name={link.icon}
+                    <Link
+                      href={link.href}
+                      title={link.label}
+                      aria-label={link.label}
+                      aria-current={active ? "page" : undefined}
                       className={twMerge(
-                        "text-[20px]! shrink-0 transition-colors duration-400 ease-in-out",
-                        active ? "text-grey-darkest" : "text-current",
-                      )}
-                    />
-                    <span
-                      className={twMerge(
-                        "hidden md:grid transition-[grid-template-columns,opacity,margin] duration-400 ease-in-out",
-                        isScrolled
-                          ? "grid-cols-[0fr] opacity-0 ml-0"
-                          : "grid-cols-[1fr] opacity-100 ml-2",
+                        "h-10 min-w-10 rounded-full flex items-center justify-center cursor-pointer select-none",
+                        "transition-[padding,background-color,color] duration-400 ease-in-out",
+                        active
+                          ? indicatorWidth > 0
+                            ? "text-grey-darkest font-semibold hover:text-grey-darkest hover:bg-transparent"
+                            : `${colorConfig.active} font-semibold hover:text-grey-darkest`
+                          : `text-grey-light ${colorConfig.hover}`,
+                        isScrolled ? "px-2" : "px-2 md:px-3",
                       )}
                     >
-                      <span className="min-w-0 overflow-hidden whitespace-nowrap text-xs font-semibold uppercase select-none">
-                        {link.label}
+                      <Icon
+                        name={link.icon}
+                        className={twMerge(
+                          "text-[20px]! shrink-0 transition-colors duration-400 ease-in-out",
+                          active ? "text-grey-darkest" : "text-current",
+                        )}
+                      />
+                      <span
+                        className={twMerge(
+                          "hidden md:grid transition-[grid-template-columns,opacity,margin] duration-400 ease-in-out",
+                          isScrolled
+                            ? "grid-cols-[0fr] opacity-0 ml-0"
+                            : "grid-cols-[1fr] opacity-100 ml-2",
+                        )}
+                      >
+                        <span className="min-w-0 overflow-hidden whitespace-nowrap text-xs font-semibold uppercase select-none">
+                          {link.label}
+                        </span>
                       </span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
 
-          <LocaleSwitcher />
-        </nav>
-      </Card>
+            <LocaleSwitcher />
+          </nav>
+        </Card>
+      </div>
     </header>
   );
 }
