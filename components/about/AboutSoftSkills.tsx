@@ -856,6 +856,23 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
         )}
         {...props}
       >
+        <ul className="sr-only">
+          {SOFT_SKILLS_DATA.map((skill) => (
+            <li key={skill.id}>
+              <h3>{t(skill.titleKey)}</h3>
+              <p>
+                {t.rich(skill.descriptionKey, {
+                  bold: (chunks) => <strong>{chunks}</strong>,
+                })}
+              </p>
+              <p>
+                {t(skill.mbti.leftKey)} {skill.mbti.percent}% /{" "}
+                {t(skill.mbti.rightKey)}
+              </p>
+            </li>
+          ))}
+        </ul>
+
         <div className="absolute inset-0 z-5">
           <div className="sticky top-0 h-dvh w-full max-md:pb-[calc(6rem+env(safe-area-inset-bottom))] overflow-x-clip">
             <div
@@ -878,6 +895,12 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
                       scrollToSkill(index);
+                    } else if (e.key === "ArrowRight") {
+                      e.preventDefault();
+                      scrollToSkill(index + 1);
+                    } else if (e.key === "ArrowLeft") {
+                      e.preventDefault();
+                      scrollToSkill(index - 1);
                     }
                   }}
                   className={twMerge(
@@ -892,6 +915,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                     width="140"
                     height="61"
                     viewBox="0 0 140 61"
+                    aria-hidden="true"
                     className={twMerge(
                       "absolute bottom-[-5%] left-1/2 -translate-x-1/2 w-3/4 h-auto -z-10 blur-sm transition-opacity duration-300",
                       index === activeSkillIndex ? "opacity-50" : "opacity-0",
@@ -911,7 +935,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                   >
                     <Image
                       src={skill.image}
-                      alt={t(skill.titleKey)}
+                      alt=""
                       fill
                       priority={index === 0}
                       sizes="(max-width: 768px) 240px, 340px"
@@ -952,6 +976,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                   }}
                   type="button"
                   tabIndex={-1}
+                  aria-hidden="true"
                   onClick={() => scrollToSkill(index)}
                   className={twMerge(
                     "absolute top-[78%] md:top-[81%] left-1/2 z-35 origin-top py-3 text-sm sm:text-base whitespace-nowrap will-change-transform select-none",
@@ -967,6 +992,8 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
               {/* Bulle commentaire Figma violette fixe (réécrite à chaque soft skill) */}
               <div
                 ref={bubbleRef}
+                aria-live="polite"
+                aria-atomic="true"
                 className="absolute top-[44%] left-1/2 sm:left-[calc(50%+5dvh)] z-40 w-[min(calc(50vw-1.25rem),230px)] sm:w-[260px] opacity-0 pointer-events-none will-change-transform"
               >
                 <div
@@ -1020,7 +1047,15 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                   </span>
                 </div>
 
-                <div className="relative h-2.5 sm:h-3 w-full rounded-full bg-secondary-darker/80">
+                <div
+                  role="progressbar"
+                  aria-label={`${t(activeSkill.mbti.leftKey)} / ${t(activeSkill.mbti.rightKey)}`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={activeSkill.mbti.percent}
+                  aria-valuetext={`${t(activeSkill.mbti.leftKey)} ${activeSkill.mbti.percent}%`}
+                  className="relative h-2.5 sm:h-3 w-full rounded-full bg-secondary-darker/80"
+                >
                   <div
                     ref={mbtiFillRef}
                     className="h-full w-full rounded-full bg-linear-to-r from-secondary-base to-secondary-light/85 origin-left will-change-transform"
