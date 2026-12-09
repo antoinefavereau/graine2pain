@@ -1,12 +1,38 @@
 "use client";
 
-import { ReactNode, useEffect, useRef } from "react";
+import {
+  createContext,
+  ReactNode,
+  RefObject,
+  useContext,
+  useEffect,
+  useRef,
+} from "react";
 import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
+
+export const APP_SCROLL_ID = "app-scroll";
+
+export const getScrollContainer = (): HTMLElement | undefined =>
+  typeof document !== "undefined"
+    ? (document.getElementById(APP_SCROLL_ID) ?? undefined)
+    : undefined;
+
+if (typeof window !== "undefined") {
+  ScrollTrigger.config({ ignoreMobileResize: true });
+}
+
+const LenisContext = createContext<RefObject<Lenis | null>>({ current: null });
+const ScrollContainerContext = createContext<RefObject<HTMLDivElement | null>>({
+  current: null,
+});
+
+export const useLenis = () => useContext(LenisContext);
+export const useScrollContainer = () => useContext(ScrollContainerContext);
 
 interface LenisProviderProps {
   children: ReactNode;
@@ -16,15 +42,23 @@ export default function LenisProvider({
   children,
 }: Readonly<LenisProviderProps>) {
   const lenisRef = useRef<Lenis | null>(null);
+  const scrollWrapperRef = useRef<HTMLDivElement>(null);
+  const scrollContentRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
   useEffect(() => {
+    const wrapper = scrollWrapperRef.current;
+    const content = scrollContentRef.current;
+    if (!wrapper || !content) return;
+
     // Désactiver la restauration automatique du scroll du navigateur
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
     }
 
     const lenis = new Lenis({
+      wrapper,
+      content,
       duration: 1.2,
     });
 
@@ -37,32 +71,12 @@ export default function LenisProvider({
     gsap.ticker.add(updateTicker);
     gsap.ticker.lagSmoothing(0);
 
-    // === 2. Configurer scrollerProxy pour GSAP ScrollTrigger ===
-    ScrollTrigger.scrollerProxy(document.body, {
-      scrollTop(value) {
-        if (typeof value === "number") {
-          lenis.scrollTo(value, { immediate: true });
-        }
-        return lenis.scroll;
-      },
-
-      getBoundingClientRect() {
-        return {
-          top: 0,
-          left: 0,
-          width: window.innerWidth,
-          height: window.innerHeight,
-        };
-      },
-      // Permet de gérer le pinning
-      pinType: document.body.style.transform ? "transform" : "fixed",
-    });
-
-    // À chaque scroll de Lenis, on informe ScrollTrigger
+    // === 2. Synchroniser les mises à jour ScrollTrigger avec Lenis ===
     const updateScrollTrigger = () => {
       ScrollTrigger.update();
     };
     lenis.on("scroll", updateScrollTrigger);
+    ScrollTrigger.refresh();
 
     // Cleanup
     return () => {
@@ -78,6 +92,9 @@ export default function LenisProvider({
     const resetScroll = () => {
       if (lenisRef.current) {
         lenisRef.current.scrollTo(0, { immediate: true, force: true });
+      }
+      if (scrollWrapperRef.current) {
+        scrollWrapperRef.current.scrollTop = 0;
       }
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
@@ -97,5 +114,19 @@ export default function LenisProvider({
     };
   }, [pathname]);
 
-  return <>{children}</>;
+  return (
+    <LenisContext.Provider value={lenisRef}>
+      <ScrollContainerContext.Provider value={scrollWrapperRef}>
+        <div
+          ref={scrollWrapperRef}
+          id={APP_SCROLL_ID}
+          className="h-full w-full overflow-y-auto overflow-x-hidden overscroll-y-none"
+        >
+          <div ref={scrollContentRef} className="min-h-full w-full">
+            {children}
+          </div>
+        </div>
+      </ScrollContainerContext.Provider>
+    </LenisContext.Provider>
+  );
 }

@@ -2,7 +2,7 @@ import type { Project } from "@/types/Project";
 
 import Image from "next/image";
 
-import HeroIntro from "@/components/home/HeroIntro";
+import HeroIntro from "@/components/HeroIntro";
 import PhoneMockupGroup from "@/components/PhoneMockupGroup";
 import Navbar from "@/components/Navbar";
 

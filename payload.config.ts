@@ -18,6 +18,25 @@ import { translateEndpointHandler } from "./lib/ai/endpoint";
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
+const ALIAS_SSL_MODES = new Set(["prefer", "require", "verify-ca"]);
+
+/** Preserve current pg verify-full semantics without emitting pg-connection-string deprecation warnings. */
+function normalizeDatabaseUrl(rawUrl: string): string {
+  if (!rawUrl) return rawUrl;
+  try {
+    const parsed = new URL(rawUrl);
+    const sslmode = parsed.searchParams.get("sslmode");
+    const useLibpqCompat = parsed.searchParams.get("uselibpqcompat") === "true";
+    if (!useLibpqCompat && sslmode && ALIAS_SSL_MODES.has(sslmode)) {
+      parsed.searchParams.set("sslmode", "verify-full");
+      return parsed.toString();
+    }
+  } catch {
+    return rawUrl;
+  }
+  return rawUrl;
+}
+
 export default buildConfig({
   admin: {
     user: Users.slug,
@@ -55,7 +74,7 @@ export default buildConfig({
   },
   db: postgresAdapter({
     pool: {
-      connectionString: process.env.DATABASE_URL || "",
+      connectionString: normalizeDatabaseUrl(process.env.DATABASE_URL || ""),
     },
   }),
   sharp,

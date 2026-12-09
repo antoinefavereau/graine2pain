@@ -36,10 +36,12 @@ export default function LocaleSwitcher({ className }: LocaleSwitcherProps) {
       className={twMerge(
         "relative flex items-center h-10 rounded-full before:rounded-full select-none",
       )}
+      role="group"
       aria-label={t("languageSelector")}
     >
       {/* Sliding circular indicator */}
       <div
+        aria-hidden="true"
         className={twMerge(
           "absolute top-0 bottom-0 w-10 h-10 rounded-full bg-[#d9dbdf] shadow-xs transition-transform duration-300 ease-in-out pointer-events-none",
           optimisticLocale === "en" ? "translate-x-10" : "translate-x-0",
@@ -52,6 +54,7 @@ export default function LocaleSwitcher({ className }: LocaleSwitcherProps) {
         color="grey"
         onClick={() => handleToggle("fr")}
         disabled={isPending}
+        aria-pressed={optimisticLocale === "fr"}
         className={twMerge(
           "relative z-10 w-10 h-10 p-0 rounded-full text-xs font-semibold cursor-pointer border-none hover:border-transparent transition-colors duration-200 ease-in-out",
           optimisticLocale === "fr"
@@ -69,6 +72,7 @@ export default function LocaleSwitcher({ className }: LocaleSwitcherProps) {
         color="grey"
         onClick={() => handleToggle("en")}
         disabled={isPending}
+        aria-pressed={optimisticLocale === "en"}
         className={twMerge(
           "relative z-10 w-10 h-10 p-0 rounded-full text-xs font-semibold cursor-pointer border-none hover:border-transparent transition-colors duration-200 ease-in-out",
           optimisticLocale === "en"
