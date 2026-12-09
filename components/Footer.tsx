@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { twMerge } from "tailwind-merge";
 import { useTranslations } from "next-intl";
+import { getScrollContainer } from "@/components/LenisProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -34,7 +35,7 @@ export default function Footer({ className }: FooterProps) {
           ease: "none",
           scrollTrigger: {
             trigger: containerRef.current,
-            scroller: document.body,
+            scroller: getScrollContainer(),
             start: "top bottom",
             end: "bottom bottom",
             scrub: 0.8,
@@ -53,7 +54,7 @@ export default function Footer({ className }: FooterProps) {
     >
       <div
         ref={contentRef}
-        className="bg-grey-dark flex flex-col-reverse md:flex-row justify-between items-start md:items-center gap-4 px-6 sm:px-16 md:px-28 py-6 md:py-12 rounded-t-2xl mx-4 will-change-transform"
+        className="bg-grey-dark flex flex-col-reverse md:flex-row justify-between items-start md:items-center gap-4 px-6 sm:px-16 md:px-28 py-6 max-md:pb-[calc(6rem+env(safe-area-inset-bottom))] md:py-12 rounded-t-2xl mx-4 will-change-transform"
       >
         {/* Left Column: Contact Information */}
         <div className="flex flex-col gap-.5 text-xs sm:text-sm text-grey-lighter">

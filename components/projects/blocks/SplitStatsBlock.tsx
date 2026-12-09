@@ -16,6 +16,7 @@ import Image from "next/image";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import BlockLabel from "@/components/projects/blocks/BlockLabel";
+import { getScrollContainer } from "@/components/LenisProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -144,7 +145,7 @@ function AnimatedStatValue({ value }: { value?: string | null }) {
 
       const st = ScrollTrigger.create({
         trigger: elementRef.current,
-        scroller: document.body,
+        scroller: getScrollContainer(),
         start: "top 85%",
         end: "bottom 70%",
         scrub: 0.5,

@@ -19,6 +19,7 @@ import PhoneFrame from "@/components/PhoneFrame";
 import Card from "@/components/Card";
 import BlockLabel from "@/components/projects/blocks/BlockLabel";
 import Cursor from "@/components/Cursor";
+import { getScrollContainer } from "@/components/LenisProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -45,7 +46,7 @@ export default function SplitMediaBlock({ block }: SplitMediaBlockProps) {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: sectionRef.current,
-          scroller: document.body,
+          scroller: getScrollContainer(),
           start: "top 85%",
           end: "top 30%",
           scrub: 0.8,

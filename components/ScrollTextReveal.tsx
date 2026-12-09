@@ -9,6 +9,7 @@ import {
   JSXConvertersFunction,
   RichText,
 } from "@payloadcms/richtext-lexical/react";
+import { getScrollContainer } from "@/components/LenisProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -91,7 +92,7 @@ export default function ScrollTextReveal({
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: container.current,
-          scroller: document.body,
+          scroller: getScrollContainer(),
           start,
           end,
           scrub: 1,
