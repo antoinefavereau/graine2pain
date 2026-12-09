@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
     "*.local",
   ],
   images: {
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
         protocol: "https",

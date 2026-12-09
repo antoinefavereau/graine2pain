@@ -383,7 +383,8 @@ export default function About() {
                   src="/images/soft-skills/minutieuse.png"
                   alt=""
                   fill
-                  priority
+                  loading="lazy"
+                  fetchPriority="low"
                   sizes="(max-width: 768px) 400px, 650px"
                   className="object-contain object-bottom"
                 />
@@ -399,6 +400,7 @@ export default function About() {
                 alt={t("avatarAlt")}
                 fill
                 priority
+                fetchPriority="high"
                 sizes="(max-width: 768px) 280px, 320px"
                 className="object-contain object-bottom"
               />

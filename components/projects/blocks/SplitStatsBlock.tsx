@@ -15,6 +15,7 @@ import Image from "next/image";
 
 import Button from "@/components/Button";
 import Card from "@/components/Card";
+import Icon from "@/components/Icon";
 import BlockLabel from "@/components/projects/blocks/BlockLabel";
 import { getScrollContainer } from "@/components/LenisProvider";
 
@@ -229,9 +230,7 @@ export default function SplitStatsBlock({ block }: SplitStatsBlockProps) {
                   )}
                 </span>
                 {block.ctaLabel}
-                <span className="material-symbols-outlined text-xl font-semibold">
-                  north_east
-                </span>
+                <Icon name="north_east" className="text-xl!" />
               </Button>
             </div>
           )}

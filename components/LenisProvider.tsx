@@ -26,6 +26,17 @@ if (typeof window !== "undefined") {
   ScrollTrigger.config({ ignoreMobileResize: true });
 }
 
+let refreshRafId: number | null = null;
+
+/** Coalesces multiple ScrollTrigger.refresh() calls within the same animation frame. */
+export function scheduleScrollTriggerRefresh(): void {
+  if (typeof window === "undefined" || refreshRafId !== null) return;
+  refreshRafId = window.requestAnimationFrame(() => {
+    refreshRafId = null;
+    ScrollTrigger.refresh();
+  });
+}
+
 const LenisContext = createContext<RefObject<Lenis | null>>({ current: null });
 const ScrollContainerContext = createContext<RefObject<HTMLDivElement | null>>({
   current: null,
@@ -44,6 +55,7 @@ export default function LenisProvider({
   const lenisRef = useRef<Lenis | null>(null);
   const scrollWrapperRef = useRef<HTMLDivElement>(null);
   const scrollContentRef = useRef<HTMLDivElement>(null);
+  const isFirstPathnameRenderRef = useRef(true);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -76,7 +88,6 @@ export default function LenisProvider({
       ScrollTrigger.update();
     };
     lenis.on("scroll", updateScrollTrigger);
-    ScrollTrigger.refresh();
 
     // Cleanup
     return () => {
@@ -89,6 +100,12 @@ export default function LenisProvider({
 
   // Reset scroll en haut lors des changements de page
   useEffect(() => {
+    if (isFirstPathnameRenderRef.current) {
+      isFirstPathnameRenderRef.current = false;
+      scheduleScrollTriggerRefresh();
+      return;
+    }
+
     const resetScroll = () => {
       if (lenisRef.current) {
         lenisRef.current.scrollTo(0, { immediate: true, force: true });
@@ -99,7 +116,7 @@ export default function LenisProvider({
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0;
-      ScrollTrigger.refresh();
+      scheduleScrollTriggerRefresh();
     };
 
     resetScroll();

@@ -17,6 +17,7 @@ import { twMerge } from "tailwind-merge";
 import Button from "@/components/Button";
 import PhoneFrame from "@/components/PhoneFrame";
 import Card from "@/components/Card";
+import Icon from "@/components/Icon";
 import BlockLabel from "@/components/projects/blocks/BlockLabel";
 import Cursor from "@/components/Cursor";
 import { getScrollContainer } from "@/components/LenisProvider";
@@ -237,9 +238,7 @@ export default function SplitMediaBlock({ block }: SplitMediaBlockProps) {
                       )}
                     </span>
                     {block.ctaLabel}
-                    <span className="material-symbols-outlined text-xl font-semibold">
-                      north_east
-                    </span>
+                    <Icon name="north_east" className="text-xl!" />
                   </Button>
                 </div>
               )}

@@ -572,7 +572,6 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
                   <div className="skeleton-item min-w-0 rounded-md flex items-center gap-2">
                     <Icon
                       name="verified"
-                      style={{ fontVariationSettings: "'FILL' 1" }}
                       className="text-info-base text-[18px]! shrink-0"
                     />
                     <p className="text-xs sm:text-sm text-grey-lighter sm:whitespace-nowrap">
