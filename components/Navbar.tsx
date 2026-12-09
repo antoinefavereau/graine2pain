@@ -297,7 +297,7 @@ export default function Navbar({ className }: NavbarProps = {}) {
           <ul ref={listRef} className="relative flex items-center gap-1.5">
             {/* Sliding active indicator (comme LocaleSwitcher avec fondu croisé de couleur comme ProjectBackgroundGlow) */}
             {activeIndex !== -1 && (
-              <div
+              <li
                 aria-hidden="true"
                 className={twMerge(
                   "absolute top-0 bottom-0 rounded-full pointer-events-none overflow-hidden z-0 shadow-xs",
@@ -335,7 +335,7 @@ export default function Navbar({ className }: NavbarProps = {}) {
                     displayColor === "info" ? "opacity-100" : "opacity-0",
                   )}
                 />
-              </div>
+              </li>
             )}
 
             {links.map((link, index) => {
@@ -354,6 +354,7 @@ export default function Navbar({ className }: NavbarProps = {}) {
                     href={link.href}
                     title={link.label}
                     aria-label={link.label}
+                    aria-current={active ? "page" : undefined}
                     className={twMerge(
                       "h-10 min-w-10 rounded-full flex items-center justify-center cursor-pointer select-none",
                       "transition-[padding,background-color,color] duration-400 ease-in-out",
