@@ -16,6 +16,7 @@
   },
   "Projects": {
     "title": "Projets",
+    "description": "Découvrez les projets de Product Design UX/UI d'Athéna Moreau : études de cas, conception d'interfaces et Design Systems.",
     "empty": "Aucun projet pour le moment.",
     "continue": "On continue ?"
   },
