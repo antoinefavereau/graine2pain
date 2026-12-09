@@ -371,6 +371,7 @@ export default function About() {
           >
             <div
               ref={athenaRealRef}
+              aria-hidden="true"
               className="absolute inset-0"
               style={{ clipPath: "inset(0 -50% 100% -50%)" }}
             >
@@ -380,7 +381,7 @@ export default function About() {
               >
                 <Image
                   src="/images/soft-skills/minutieuse.png"
-                  alt={t("avatarAlt")}
+                  alt=""
                   fill
                   priority
                   sizes="(max-width: 768px) 400px, 650px"
