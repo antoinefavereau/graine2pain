@@ -134,13 +134,15 @@ export default async function ProjectPage({
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <ProjectHero project={project} />
-      {project.blocks &&
-        project.blocks.length > 0 &&
-        project.blocks.map((block, i) => (
-          <BlockRenderer key={block.id ?? i} block={block} />
-        ))}
-      <OtherProjectsCarousel projects={otherProjects} />
+      <main className="w-full">
+        <ProjectHero project={project} />
+        {project.blocks &&
+          project.blocks.length > 0 &&
+          project.blocks.map((block, i) => (
+            <BlockRenderer key={block.id ?? i} block={block} />
+          ))}
+        <OtherProjectsCarousel projects={otherProjects} />
+      </main>
       <Footer />
     </BackgroundGlow>
   );
