@@ -159,6 +159,40 @@ function getCommonPrefixLength(a: ReactNode, b: ReactNode): number {
   return i;
 }
 
+function extractNodeText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") {
+    return String(node);
+  }
+  if (Array.isArray(node)) {
+    return node.map(extractNodeText).join("");
+  }
+  if (isValidElement<{ children?: ReactNode }>(node)) {
+    return extractNodeText(node.props.children);
+  }
+  return "";
+}
+
+function extractLexicalText(state: SerializedEditorState): string {
+  const visit = (node: Record<string, unknown>): string => {
+    if (typeof node.text === "string") return node.text;
+    if (node.type === "linebreak") return "\n";
+    if (Array.isArray(node.children)) {
+      const joined = node.children
+        .map((child) =>
+          child && typeof child === "object"
+            ? visit(child as Record<string, unknown>)
+            : "",
+        )
+        .join("");
+      return node.type === "paragraph" || node.type === "heading"
+        ? `${joined}\n`
+        : joined;
+    }
+    return "";
+  };
+  return visit(state.root as unknown as Record<string, unknown>).trim();
+}
+
 function updateTypingVisuals(
   containerEl: HTMLElement | null,
   cursorEl: HTMLSpanElement | null,
@@ -632,6 +666,10 @@ export default function ScrollTypewriter({
     };
   }, [mode, hideCursorOnComplete]);
 
+  const accessibleText = content
+    ? extractLexicalText(content)
+    : extractNodeText(children);
+
   const bodyNode =
     mode === "change"
       ? processChildren(displayed.node)
@@ -639,10 +677,13 @@ export default function ScrollTypewriter({
 
   return (
     <Tag ref={container} className={`relative ${className}`}>
+      {accessibleText && <span className="sr-only">{accessibleText}</span>}
       {content ? (
-        <RichText data={content} converters={jsxConverters} />
+        <div aria-hidden="true">
+          <RichText data={content} converters={jsxConverters} />
+        </div>
       ) : (
-        bodyNode
+        <span aria-hidden="true">{bodyNode}</span>
       )}
       <span
         ref={cursorRef}
