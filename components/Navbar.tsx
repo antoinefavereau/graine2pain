@@ -14,6 +14,7 @@ const useIsomorphicLayoutEffect =
 import Card from "@/components/Card";
 import Icon from "@/components/Icon";
 import LocaleSwitcher from "@/components/LocaleSwitcher";
+import { useScrollContainer } from "@/components/LenisProvider";
 
 type ColorType = "primary" | "secondary" | "warning" | "info";
 
@@ -72,6 +73,7 @@ export default function Navbar({ className }: NavbarProps = {}) {
   const pathname = usePathname();
   const locale = useLocale();
   const t = useTranslations("Navbar");
+  const scrollContainerRef = useScrollContainer();
   const navRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
@@ -215,9 +217,13 @@ export default function Navbar({ className }: NavbarProps = {}) {
   // Scroll detection with hysteresis to avoid any flickering / bouncing
   useEffect(() => {
     let lastScrolled = wasScrolledGlobal;
+    const scrollEl =
+      scrollContainerRef.current ?? document.getElementById("app-scroll");
+    const getScrollY = () => (scrollEl ? scrollEl.scrollTop : window.scrollY);
+    const scrollTarget: EventTarget = scrollEl ?? window;
 
     const handleScroll = () => {
-      const y = window.scrollY;
+      const y = getScrollY();
       if (!lastScrolled && y > 50) {
         lastScrolled = true;
         wasScrolledGlobal = true;
@@ -236,17 +242,17 @@ export default function Navbar({ className }: NavbarProps = {}) {
         handleScroll();
       }, 60);
 
-      window.addEventListener("scroll", handleScroll, { passive: true });
+      scrollTarget.addEventListener("scroll", handleScroll, { passive: true });
       return () => {
         clearTimeout(timer);
-        window.removeEventListener("scroll", handleScroll);
+        scrollTarget.removeEventListener("scroll", handleScroll);
       };
     } else {
       handleScroll();
-      window.addEventListener("scroll", handleScroll, { passive: true });
-      return () => window.removeEventListener("scroll", handleScroll);
+      scrollTarget.addEventListener("scroll", handleScroll, { passive: true });
+      return () => scrollTarget.removeEventListener("scroll", handleScroll);
     }
-  }, []);
+  }, [scrollContainerRef]);
 
   // Entrance animation with smooth in-out ease — uniquement au premier chargement
   useGSAP(

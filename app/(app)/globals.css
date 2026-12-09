@@ -171,6 +171,13 @@
   :root {
     color-scheme: dark;
   }
+
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior-y: none;
+  }
 }
 
 body {

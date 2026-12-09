@@ -15,6 +15,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import Card from "@/components/Card";
 import Icon from "@/components/Icon";
+import { getScrollContainer } from "@/components/LenisProvider";
 import type { IconType } from "react-icons";
 import {
   SiFigma,
@@ -164,11 +165,12 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
           ),
         );
 
+        const scroller = getScrollContainer();
         const createTimeline = () =>
           gsap.timeline({
             scrollTrigger: {
               trigger: track,
-              scroller: document.body,
+              scroller,
               start: "top top",
               end: "bottom bottom",
               scrub: 1,

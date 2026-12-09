@@ -15,9 +15,24 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
 
+export const APP_SCROLL_ID = "app-scroll";
+
+export const getScrollContainer = (): HTMLElement | undefined =>
+  typeof document !== "undefined"
+    ? (document.getElementById(APP_SCROLL_ID) ?? undefined)
+    : undefined;
+
+if (typeof window !== "undefined") {
+  ScrollTrigger.config({ ignoreMobileResize: true });
+}
+
 const LenisContext = createContext<RefObject<Lenis | null>>({ current: null });
+const ScrollContainerContext = createContext<RefObject<HTMLDivElement | null>>({
+  current: null,
+});
 
 export const useLenis = () => useContext(LenisContext);
+export const useScrollContainer = () => useContext(ScrollContainerContext);
 
 interface LenisProviderProps {
   children: ReactNode;
@@ -27,15 +42,23 @@ export default function LenisProvider({
   children,
 }: Readonly<LenisProviderProps>) {
   const lenisRef = useRef<Lenis | null>(null);
+  const scrollWrapperRef = useRef<HTMLDivElement>(null);
+  const scrollContentRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
   useEffect(() => {
+    const wrapper = scrollWrapperRef.current;
+    const content = scrollContentRef.current;
+    if (!wrapper || !content) return;
+
     // Désactiver la restauration automatique du scroll du navigateur
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
     }
 
     const lenis = new Lenis({
+      wrapper,
+      content,
       duration: 1.2,
     });
 
@@ -53,6 +76,7 @@ export default function LenisProvider({
       ScrollTrigger.update();
     };
     lenis.on("scroll", updateScrollTrigger);
+    ScrollTrigger.refresh();
 
     // Cleanup
     return () => {
@@ -68,6 +92,9 @@ export default function LenisProvider({
     const resetScroll = () => {
       if (lenisRef.current) {
         lenisRef.current.scrollTo(0, { immediate: true, force: true });
+      }
+      if (scrollWrapperRef.current) {
+        scrollWrapperRef.current.scrollTop = 0;
       }
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
@@ -88,6 +115,18 @@ export default function LenisProvider({
   }, [pathname]);
 
   return (
-    <LenisContext.Provider value={lenisRef}>{children}</LenisContext.Provider>
+    <LenisContext.Provider value={lenisRef}>
+      <ScrollContainerContext.Provider value={scrollWrapperRef}>
+        <div
+          ref={scrollWrapperRef}
+          id={APP_SCROLL_ID}
+          className="h-full w-full overflow-y-auto overflow-x-hidden overscroll-y-none"
+        >
+          <div ref={scrollContentRef} className="min-h-full w-full">
+            {children}
+          </div>
+        </div>
+      </ScrollContainerContext.Provider>
+    </LenisContext.Provider>
   );
 }

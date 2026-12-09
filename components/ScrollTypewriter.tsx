@@ -20,6 +20,7 @@ import {
   JSXConvertersFunction,
   RichText,
 } from "@payloadcms/richtext-lexical/react";
+import { getScrollContainer } from "@/components/LenisProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -362,7 +363,7 @@ export default function ScrollTypewriter({
 
       const st = ScrollTrigger.create({
         trigger: triggerRef?.current ?? container.current,
-        scroller: document.body,
+        scroller: getScrollContainer(),
         start,
         end,
         onUpdate: (self) => {

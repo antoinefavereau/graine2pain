@@ -4,6 +4,7 @@ import { useRef, useEffect } from "react";
 import gsap from "gsap";
 import { twMerge } from "tailwind-merge";
 import { useTranslations } from "next-intl";
+import { useScrollContainer } from "@/components/LenisProvider";
 
 export interface BacklightTitleProps {
   /** Prénom (par défaut issu des traductions : t("firstName")) */
@@ -71,6 +72,7 @@ export default function BacklightTitle({
   className,
 }: BacklightTitleProps) {
   const t = useTranslations("About");
+  const scrollContainerRef = useScrollContainer();
   const containerRef = useRef<HTMLDivElement>(null);
   const textWrapperRef = useRef<HTMLHeadingElement>(null);
   const posRef = useRef({ x: 0, y: 0 });
@@ -145,7 +147,11 @@ export default function BacklightTitle({
 
     let lastX = defaultX;
     let lastY = defaultY;
-    let lastScrollY = window.scrollY;
+    const scrollEl =
+      scrollContainerRef.current ?? document.getElementById("app-scroll");
+    const getScrollY = () => (scrollEl ? scrollEl.scrollTop : window.scrollY);
+    const scrollTarget: EventTarget = scrollEl ?? window;
+    let lastScrollY = getScrollY();
     const lastPointerPos = { clientX: 0, clientY: 0, hasPos: false };
 
     const updatePointerTarget = (clientX: number, clientY: number) => {
@@ -164,7 +170,7 @@ export default function BacklightTitle({
     // Mise à jour groupée au taux de rafraîchissement de l'écran (évite les doubles mutations CSS)
     const onTick = () => {
       // Si la page a défilé (Lenis ou scroll natif), on recalcule la position de la lumière
-      const currentScrollY = window.scrollY;
+      const currentScrollY = getScrollY();
       if (currentScrollY !== lastScrollY) {
         lastScrollY = currentScrollY;
         if (isHoveredRef.current && lastPointerPos.hasPos) {
@@ -228,7 +234,7 @@ export default function BacklightTitle({
 
     target.addEventListener("pointermove", handlePointerMove as EventListener);
     window.addEventListener("wheel", handleWheel, { passive: true });
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    scrollTarget.addEventListener("scroll", handleScroll, { passive: true });
 
     if (trackOnWindow) {
       document.addEventListener("mouseleave", handlePointerLeave);
@@ -245,7 +251,7 @@ export default function BacklightTitle({
         handlePointerMove as EventListener,
       );
       window.removeEventListener("wheel", handleWheel);
-      window.removeEventListener("scroll", handleScroll);
+      scrollTarget.removeEventListener("scroll", handleScroll);
 
       if (trackOnWindow) {
         document.removeEventListener("mouseleave", handlePointerLeave);
@@ -255,7 +261,13 @@ export default function BacklightTitle({
 
       window.removeEventListener("resize", handleResize);
     };
-  }, [defaultPosition.x, defaultPosition.y, speed, trackOnWindow]);
+  }, [
+    defaultPosition.x,
+    defaultPosition.y,
+    speed,
+    trackOnWindow,
+    scrollContainerRef,
+  ]);
 
   return (
     <div

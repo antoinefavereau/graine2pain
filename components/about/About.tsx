@@ -13,6 +13,7 @@ import AboutHardSkills from "@/components/about/AboutHardSkills";
 import AboutSoftSkills from "@/components/about/AboutSoftSkills";
 import FigmaEditCard from "@/components/FigmaEditCard";
 import ScrollTypewriter from "@/components/ScrollTypewriter";
+import { getScrollContainer } from "@/components/LenisProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -146,7 +147,7 @@ export default function About() {
 
         const imgRect = athenaImageBox.getBoundingClientRect();
         const yStart = Math.max(0, imgRect.top);
-        const yEnd = window.innerHeight;
+        const yEnd = cachedVh;
         const scanY = yStart + p * (yEnd - yStart);
         const clipPct =
           imgRect.height > 0
@@ -172,7 +173,7 @@ export default function About() {
       // État déterministe à deux paliers pour Hero -> Hard Skills -> Soft Skills
       const stage = { heroToHard: 0, hardToSoft: 0 };
       let softStageEl: HTMLElement | null = null;
-      let cachedVh = window.innerHeight;
+      let cachedVh = athenaWrapper.clientHeight || window.innerHeight;
       let cachedIsDesktop = window.innerWidth >= 768;
       let cachedStageH = cachedVh;
       let cachedInitialXVw = getInitialXVw();
@@ -183,7 +184,7 @@ export default function About() {
       let lastSecondaryPct = "";
 
       const measureMetrics = () => {
-        cachedVh = window.innerHeight;
+        cachedVh = athenaWrapper.clientHeight || window.innerHeight;
         cachedIsDesktop = window.innerWidth >= 768;
         softStageEl =
           firstSoftSkillImgRef.current?.closest<HTMLElement>(
@@ -287,9 +288,10 @@ export default function About() {
       };
 
       // Transitions synchronisées 1:1 avec Lenis (zéro inertie GSAP pour éviter toute désync avec sticky)
+      const scroller = getScrollContainer();
       const heroToHardST = ScrollTrigger.create({
         trigger: section2,
-        scroller: document.body,
+        scroller,
         start: "top bottom",
         end: "top top",
         invalidateOnRefresh: true,
@@ -306,7 +308,7 @@ export default function About() {
 
       const hardToSoftST = ScrollTrigger.create({
         trigger: section3,
-        scroller: document.body,
+        scroller,
         start: "top bottom",
         end: "top top",
         invalidateOnRefresh: true,
@@ -323,7 +325,7 @@ export default function About() {
 
       const scanST = ScrollTrigger.create({
         trigger: section2,
-        scroller: document.body,
+        scroller,
         start: "top top",
         end: "bottom bottom",
         invalidateOnRefresh: true,

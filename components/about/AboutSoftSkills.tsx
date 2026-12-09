@@ -19,7 +19,7 @@ import Card from "@/components/Card";
 import Cursor from "@/components/Cursor";
 import Icon from "@/components/Icon";
 import ScrollTypewriter from "@/components/ScrollTypewriter";
-import { useLenis } from "@/components/LenisProvider";
+import { getScrollContainer, useLenis } from "@/components/LenisProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -286,9 +286,10 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
         };
 
         // Entrée progressive des voisins + labels lors de la transition Hard Skills -> Soft Skills
+        const scroller = getScrollContainer();
         const entryST = ScrollTrigger.create({
           trigger: track,
-          scroller: document.body,
+          scroller,
           start: "top bottom",
           end: "top top",
           invalidateOnRefresh: true,
@@ -308,7 +309,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
 
         const carouselST = ScrollTrigger.create({
           trigger: track,
-          scroller: document.body,
+          scroller,
           start: "top top",
           end: "bottom bottom",
           invalidateOnRefresh: true,
@@ -363,6 +364,10 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
         applyCarousel();
 
         const handleResize = () => {
+          const nextVw = window.innerWidth;
+          const nextStageH =
+            stageBackRef.current?.clientHeight || window.innerHeight;
+          if (nextVw === cachedVw && nextStageH === cachedStageH) return;
           measureMetrics();
           applyCarousel();
         };

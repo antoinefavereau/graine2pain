@@ -5,6 +5,7 @@ import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { twMerge } from "tailwind-merge";
+import { getScrollContainer } from "@/components/LenisProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -158,7 +159,7 @@ export default function BackgroundGlow({
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: container,
-          scroller: document.body,
+          scroller: getScrollContainer(),
           start: "top top",
           end: "bottom bottom",
           scrub,
@@ -257,7 +258,7 @@ export default function BackgroundGlow({
   return (
     <div
       ref={containerRef}
-      className={twMerge("relative isolate w-full min-h-screen", className)}
+      className={twMerge("relative isolate w-full min-h-dvh", className)}
     >
       {/* Background Glow Container */}
       <div

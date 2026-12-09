@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { twMerge } from "tailwind-merge";
 import { useTranslations } from "next-intl";
+import { getScrollContainer } from "@/components/LenisProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -34,7 +35,7 @@ export default function Footer({ className }: FooterProps) {
           ease: "none",
           scrollTrigger: {
             trigger: containerRef.current,
-            scroller: document.body,
+            scroller: getScrollContainer(),
             start: "top bottom",
             end: "bottom bottom",
             scrub: 0.8,
