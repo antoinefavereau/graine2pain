@@ -967,14 +967,17 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
               {/* Bulle commentaire Figma violette fixe (réécrite à chaque soft skill) */}
               <div
                 ref={bubbleRef}
-                className="absolute top-[44%] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-[calc(50%+5dvh)] z-40 w-[230px] sm:w-[260px] opacity-0 pointer-events-none will-change-transform"
+                className="absolute top-[44%] left-1/2 sm:left-[calc(50%+5dvh)] z-40 w-[min(calc(50vw-1.25rem),230px)] sm:w-[260px] opacity-0 pointer-events-none will-change-transform"
               >
                 <div
                   ref={cursorTargetRef}
                   className="will-change-transform origin-top-left"
                 >
                   <div ref={cursorIdleRef} className="will-change-transform">
-                    <Cursor color="secondary">
+                    <Cursor
+                      color="secondary"
+                      contentClassName="max-sm:px-3 max-sm:py-1.5"
+                    >
                       <ScrollTypewriter
                         as="p"
                         mode="change"
