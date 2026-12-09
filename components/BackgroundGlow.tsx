@@ -5,7 +5,10 @@ import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { twMerge } from "tailwind-merge";
-import { getScrollContainer } from "@/components/LenisProvider";
+import {
+  getScrollContainer,
+  scheduleScrollTriggerRefresh,
+} from "@/components/LenisProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -235,13 +238,7 @@ export default function BackgroundGlow({
         }
       }
 
-      const timer = setTimeout(() => {
-        ScrollTrigger.refresh();
-      }, 150);
-
-      return () => {
-        clearTimeout(timer);
-      };
+      scheduleScrollTriggerRefresh();
     },
     {
       scope: containerRef,

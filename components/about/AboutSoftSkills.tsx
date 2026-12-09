@@ -937,7 +937,6 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                       src={skill.image}
                       alt=""
                       fill
-                      priority={index === 0}
                       sizes="(max-width: 768px) 240px, 340px"
                       className="object-contain object-bottom"
                     />

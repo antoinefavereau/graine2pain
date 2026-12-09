@@ -15,60 +15,15 @@ import {
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical";
 import {
-  JSXConvertersFunction,
-  RichText,
-} from "@payloadcms/richtext-lexical/react";
-import { getScrollContainer } from "@/components/LenisProvider";
+  getScrollContainer,
+  scheduleScrollTriggerRefresh,
+} from "@/components/LenisProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
-
-const jsxConverters: JSXConvertersFunction = ({ defaultConverters }) => ({
-  ...defaultConverters,
-  text: ({ node }) => {
-    if (!node.text) return null;
-
-    const parts = node.text.split(/(\s+)/);
-    const defaultTextConverter = defaultConverters?.text;
-
-    return parts.map((part, i) => {
-      if (/^\s+$/.test(part)) {
-        return (
-          <span
-            key={i}
-            data-char
-            className="char-space inline-block whitespace-pre opacity-0"
-          >
-            {part}
-          </span>
-        );
-      }
-      if (!part) return null;
-
-      const chars = part.split("");
-      return (
-        <span key={i} className="word inline-block">
-          {chars.map((char, j) => {
-            const charNode = { ...node, text: char };
-            const renderedChar =
-              typeof defaultTextConverter === "function"
-                ? (defaultTextConverter as any)({ node: charNode })
-                : char;
-            return (
-              <span key={j} data-char className="char inline-block opacity-0">
-                {renderedChar}
-              </span>
-            );
-          })}
-        </span>
-      );
-    });
-  },
-});
 
 function splitTextToChars(text: string): ReactNode {
   const parts = text.split(/(\s+)/);
@@ -172,27 +127,6 @@ function extractNodeText(node: ReactNode): string {
   return "";
 }
 
-function extractLexicalText(state: SerializedEditorState): string {
-  const visit = (node: Record<string, unknown>): string => {
-    if (typeof node.text === "string") return node.text;
-    if (node.type === "linebreak") return "\n";
-    if (Array.isArray(node.children)) {
-      const joined = node.children
-        .map((child) =>
-          child && typeof child === "object"
-            ? visit(child as Record<string, unknown>)
-            : "",
-        )
-        .join("");
-      return node.type === "paragraph" || node.type === "heading"
-        ? `${joined}\n`
-        : joined;
-    }
-    return "";
-  };
-  return visit(state.root as unknown as Record<string, unknown>).trim();
-}
-
 function updateTypingVisuals(
   containerEl: HTMLElement | null,
   cursorEl: HTMLSpanElement | null,
@@ -244,8 +178,10 @@ function updateTypingVisuals(
 }
 
 export interface ScrollTypewriterProps {
-  /** Payload Lexical RichText state */
-  content?: SerializedEditorState | null;
+  /** Pre-split markup with `[data-char]` spans rendered directly instead of `children` */
+  rawBody?: ReactNode;
+  /** Explicit accessible text override for screen readers */
+  accessibleText?: string;
   /** Plain text string or React node */
   children?: ReactNode;
   /** Additional wrapper CSS classes */
@@ -277,7 +213,8 @@ export interface ScrollTypewriterProps {
 }
 
 export default function ScrollTypewriter({
-  content,
+  rawBody,
+  accessibleText: accessibleTextProp,
   children,
   className = "",
   start = "top 75%",
@@ -442,7 +379,7 @@ export default function ScrollTypewriter({
       };
       window.addEventListener("resize", handleResize);
 
-      ScrollTrigger.refresh();
+      scheduleScrollTriggerRefresh();
 
       return () => {
         st.kill();
@@ -455,7 +392,7 @@ export default function ScrollTypewriter({
       dependencies: [
         mode,
         children,
-        content,
+        rawBody,
         start,
         end,
         charsPerSecond,
@@ -666,9 +603,7 @@ export default function ScrollTypewriter({
     };
   }, [mode, hideCursorOnComplete]);
 
-  const accessibleText = content
-    ? extractLexicalText(content)
-    : extractNodeText(children);
+  const accessibleText = accessibleTextProp ?? extractNodeText(children);
 
   const bodyNode =
     mode === "change"
@@ -678,13 +613,7 @@ export default function ScrollTypewriter({
   return (
     <Tag ref={container} className={`relative ${className}`}>
       {accessibleText && <span className="sr-only">{accessibleText}</span>}
-      {content ? (
-        <div aria-hidden="true">
-          <RichText data={content} converters={jsxConverters} />
-        </div>
-      ) : (
-        <span aria-hidden="true">{bodyNode}</span>
-      )}
+      {rawBody ?? <span aria-hidden="true">{bodyNode}</span>}
       <span
         ref={cursorRef}
         aria-hidden="true"
