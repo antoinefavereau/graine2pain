@@ -435,49 +435,42 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
                 <div
                   className={
                     categoryIndex > 0
-                      ? "pt-4 flex flex-col gap-4"
+                      ? "pt-6 flex flex-col gap-2"
                       : "flex flex-col gap-2"
                   }
                 >
-                  {categoryIndex > 0 && (
-                    <div className="h-px w-full bg-white/10" />
-                  )}
-                  <div className="flex flex-col gap-2">
-                    <p className="skeleton-item w-fit rounded-md text-sm font-medium text-secondary-base">
-                      {t(category.titleKey)}
-                    </p>
-                    {category.items.map((item) => {
-                      const ItemIcon = item.icon;
-                      const label = item.labelKey
-                        ? t(item.labelKey)
-                        : item.name;
-                      const itemKey = item.labelKey ?? item.name;
+                  <p className="skeleton-item w-fit rounded-md text-sm font-medium text-secondary-base">
+                    {t(category.titleKey)}
+                  </p>
+                  {category.items.map((item) => {
+                    const ItemIcon = item.icon;
+                    const label = item.labelKey ? t(item.labelKey) : item.name;
+                    const itemKey = item.labelKey ?? item.name;
 
-                      return (
-                        <div
-                          key={itemKey}
-                          className="flex items-center justify-between gap-2 text-sm text-grey-lighter"
-                        >
-                          <span className="skeleton-item rounded-md flex items-center gap-2.5">
-                            <ItemIcon
-                              aria-hidden="true"
-                              className="w-4 h-4 shrink-0 text-grey-lighter"
+                    return (
+                      <div
+                        key={itemKey}
+                        className="flex items-center justify-between gap-2 text-sm text-grey-lighter"
+                      >
+                        <span className="skeleton-item rounded-md flex items-center gap-2.5">
+                          <ItemIcon
+                            aria-hidden="true"
+                            className="w-4 h-4 shrink-0 text-grey-lighter"
+                          />
+                          <span>{label}</span>
+                        </span>
+                        {item.badgeKey && (
+                          <span className="skeleton-item inline-flex items-center gap-1 rounded-full bg-secondary-black/80 border border-secondary-darker px-2.5 py-0.5 text-[11px] text-grey-lighter whitespace-nowrap">
+                            <Icon
+                              name="star"
+                              className="text-[13px]! text-secondary-light"
                             />
-                            <span>{label}</span>
+                            <span>{t(item.badgeKey)}</span>
                           </span>
-                          {item.badgeKey && (
-                            <span className="skeleton-item inline-flex items-center gap-1 rounded-full bg-secondary-black/80 border border-secondary-darker px-2.5 py-0.5 text-[11px] text-grey-lighter whitespace-nowrap">
-                              <Icon
-                                name="star"
-                                className="text-[13px]! text-secondary-light"
-                              />
-                              <span>{t(item.badgeKey)}</span>
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             ))}
@@ -519,7 +512,7 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
                     <div
                       className={
                         categoryIndex > 0
-                          ? "pt-4 flex flex-col gap-2"
+                          ? "pt-6 flex flex-col gap-2"
                           : "flex flex-col gap-2"
                       }
                     >
