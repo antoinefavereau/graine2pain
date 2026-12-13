@@ -313,6 +313,7 @@ const AthenaDepthCanvas = forwardRef<
     let isDisposed = false;
     let rafId: number | null = null;
     let needsDraw = false;
+    let microtaskQueued = false;
     let hasRenderedFirstFrame = false;
 
     const createTexture = (
@@ -389,7 +390,7 @@ const AthenaDepthCanvas = forwardRef<
       }
     };
 
-    const scheduleDraw = () => {
+    const schedulePointerTick = () => {
       needsDraw = true;
       if (!texturesReady || isDisposed) return;
       if (rafId === null) {
@@ -397,27 +398,41 @@ const AthenaDepthCanvas = forwardRef<
       }
     };
 
-    requestDrawRef.current = scheduleDraw;
+    const scheduleImmediateDraw = () => {
+      needsDraw = true;
+      if (!texturesReady || isDisposed || microtaskQueued) return;
+      microtaskQueued = true;
+      queueMicrotask(() => {
+        microtaskQueued = false;
+        if (isDisposed || !texturesReady || !needsDraw) return;
+        needsDraw = false;
+        drawFrame();
+      });
+    };
+
+    requestDrawRef.current = scheduleImmediateDraw;
 
     const updateCanvasSize = () => {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width <= 0) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const vh = window.innerHeight || 900;
+      const isDesktop = window.innerWidth >= 768;
+      const maxVisualHeight = vh * (isDesktop ? 0.6 * 3.2 : 0.6 * 2);
+      const maxVisualWidth = maxVisualHeight / TARGET_ASPECT;
       const targetW = Math.min(
         864,
-        Math.max(320, Math.round(rect.width * dpr * 2)),
+        Math.max(384, Math.round(maxVisualWidth * dpr)),
       );
       const targetH = Math.round(targetW * TARGET_ASPECT);
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
-        scheduleDraw();
+        if (texturesReady) {
+          drawFrame();
+        }
       }
     };
 
     updateCanvasSize();
-    const resizeObserver = new ResizeObserver(updateCanvasSize);
-    resizeObserver.observe(canvas);
 
     const handlePointerMove = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
@@ -431,13 +446,13 @@ const AthenaDepthCanvas = forwardRef<
         -1,
         Math.min(1, (e.clientY / vh) * 2 - 1),
       );
-      scheduleDraw();
+      schedulePointerTick();
     };
 
     const resetPointer = () => {
       stateRef.current.targetX = 0;
       stateRef.current.targetY = 0;
-      scheduleDraw();
+      schedulePointerTick();
     };
 
     const handleContextLost = (e: Event) => {
@@ -447,6 +462,7 @@ const AthenaDepthCanvas = forwardRef<
       onReadyChangeRef.current?.(false);
     };
 
+    window.addEventListener("resize", updateCanvasSize, { passive: true });
     window.addEventListener("pointermove", handlePointerMove, {
       passive: true,
     });
@@ -464,7 +480,8 @@ const AthenaDepthCanvas = forwardRef<
           return;
         }
         texturesReady = true;
-        scheduleDraw();
+        needsDraw = false;
+        drawFrame();
       })
       .catch(() => {
         if (!isDisposed) {
@@ -476,7 +493,7 @@ const AthenaDepthCanvas = forwardRef<
       isDisposed = true;
       requestDrawRef.current = null;
       if (rafId !== null) window.cancelAnimationFrame(rafId);
-      resizeObserver.disconnect();
+      window.removeEventListener("resize", updateCanvasSize);
       window.removeEventListener("pointermove", handlePointerMove);
       document.removeEventListener("pointerleave", resetPointer);
       window.removeEventListener("blur", resetPointer);
