@@ -364,7 +364,7 @@ export default function Navbar({ className }: NavbarProps = {}) {
                             : "grid-cols-[1fr] opacity-100 ml-2",
                         )}
                       >
-                        <span className="min-w-0 overflow-hidden whitespace-nowrap text-xs font-semibold uppercase select-none">
+                        <span className="min-w-0 overflow-x-clip whitespace-nowrap text-xs font-semibold uppercase select-none trim-cap">
                           {link.label}
                         </span>
                       </span>

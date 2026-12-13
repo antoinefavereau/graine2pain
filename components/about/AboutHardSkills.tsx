@@ -30,7 +30,7 @@ import { RiOpenaiFill } from "react-icons/ri";
 gsap.registerPlugin(ScrollTrigger);
 
 const PILL_CLASS =
-  "inline-flex items-center rounded-full border border-grey-base/70 bg-grey-black/30 px-2.5 py-0.5 text-xs text-grey-lighter whitespace-nowrap";
+  "inline-flex items-center rounded-full border border-grey-base/70 bg-grey-black/30 px-2.5 py-0.5 supports-[text-box:trim-both_cap_alphabetic]:py-1.5 text-xs text-grey-lighter whitespace-nowrap";
 
 const MOBILE_STACK_WRAPPER_CLASS =
   "max-md:col-start-1 max-md:row-start-1 max-md:min-w-0 opacity-0 md:will-change-transform pointer-events-auto";
@@ -450,22 +450,22 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
                     return (
                       <div
                         key={itemKey}
-                        className="flex items-center justify-between gap-2 text-sm text-grey-lighter"
+                        className="flex items-center justify-between gap-2 min-h-5 text-sm text-grey-lighter"
                       >
                         <span className="skeleton-item rounded-md flex items-center gap-2.5">
                           <ItemIcon
                             aria-hidden="true"
                             className="w-4 h-4 shrink-0 text-grey-lighter"
                           />
-                          <span>{label}</span>
+                          <span className="trim-cap">{label}</span>
                         </span>
                         {item.badgeKey && (
-                          <span className="skeleton-item inline-flex items-center gap-1 rounded-full bg-secondary-black/80 border border-secondary-darker px-2.5 py-0.5 text-[11px] text-grey-lighter whitespace-nowrap">
+                          <span className="skeleton-item inline-flex items-center gap-1 rounded-full bg-secondary-black/80 border border-secondary-darker px-2.5 py-0.5 supports-[text-box:trim-both_cap_alphabetic]:py-1 text-[11px] text-grey-lighter whitespace-nowrap">
                             <Icon
                               name="star"
                               className="text-[13px]! text-secondary-light"
                             />
-                            <span>{t(item.badgeKey)}</span>
+                            <span className="trim-cap">{t(item.badgeKey)}</span>
                           </span>
                         )}
                       </div>
@@ -525,7 +525,7 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
                             key={itemKey}
                             className={twMerge(PILL_CLASS, "skeleton-item")}
                           >
-                            {t(itemKey)}
+                            <span className="trim-cap">{t(itemKey)}</span>
                           </span>
                         ))}
                       </div>
@@ -567,7 +567,7 @@ const AboutHardSkills = forwardRef<HTMLDivElement, AboutHardSkillsProps>(
                       name="verified"
                       className="text-info-base text-[18px]! shrink-0"
                     />
-                    <p className="text-xs sm:text-sm text-grey-lighter sm:whitespace-nowrap">
+                    <p className="text-xs sm:text-sm text-grey-lighter sm:whitespace-nowrap trim-cap">
                       <span>{certTitle}</span>
                       <span className="mx-1.5 text-grey-base">—</span>
                       <span>

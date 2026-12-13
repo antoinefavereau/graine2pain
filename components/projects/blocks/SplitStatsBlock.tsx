@@ -229,7 +229,7 @@ export default function SplitStatsBlock({ block }: SplitStatsBlockProps) {
                     />
                   )}
                 </span>
-                {block.ctaLabel}
+                <span className="trim-cap">{block.ctaLabel}</span>
                 <Icon name="north_east" className="text-xl!" />
               </Button>
             </div>
