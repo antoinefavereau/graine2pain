@@ -11,21 +11,22 @@ import ScrollTypewriter, {
 
 const jsxConverters: JSXConvertersFunction = ({ defaultConverters }) => ({
   ...defaultConverters,
-  text: ({ node }) => {
+  text: (args) => {
+    const { node } = args;
     if (!node.text) return null;
 
     const parts = node.text.split(/(\s+)/);
     const defaultTextConverter = defaultConverters?.text;
+    const renderFormattedText = (text: string) =>
+      typeof defaultTextConverter === "function"
+        ? defaultTextConverter({ ...args, node: { ...node, text } })
+        : text;
 
     return parts.map((part, i) => {
       if (/^\s+$/.test(part)) {
         return (
-          <span
-            key={i}
-            data-char
-            className="char-space inline-block whitespace-pre opacity-0"
-          >
-            {part}
+          <span key={i} data-char className="char-space opacity-0">
+            {renderFormattedText(part)}
           </span>
         );
       }
@@ -33,19 +34,12 @@ const jsxConverters: JSXConvertersFunction = ({ defaultConverters }) => ({
 
       const chars = part.split("");
       return (
-        <span key={i} className="word inline-block">
-          {chars.map((char, j) => {
-            const charNode = { ...node, text: char };
-            const renderedChar =
-              typeof defaultTextConverter === "function"
-                ? (defaultTextConverter as any)({ node: charNode })
-                : char;
-            return (
-              <span key={j} data-char className="char inline-block opacity-0">
-                {renderedChar}
-              </span>
-            );
-          })}
+        <span key={i} className="word">
+          {chars.map((char, j) => (
+            <span key={j} data-char className="char opacity-0">
+              {renderFormattedText(char)}
+            </span>
+          ))}
         </span>
       );
     });
