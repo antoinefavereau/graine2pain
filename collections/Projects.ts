@@ -209,9 +209,52 @@ export const Projects: CollectionConfig = {
               label: "Icône du lien CTA",
             },
             {
+              name: "mediaLayout",
+              type: "radio",
+              label: "Type d'affichage des médias",
+              defaultValue: "grid",
+              required: true,
+              options: [
+                {
+                  label: "Grille d'images (2 à 4 images)",
+                  value: "grid",
+                },
+                {
+                  label: "Mockups téléphone (2 images)",
+                  value: "mockup",
+                },
+              ],
+              admin: {
+                layout: "horizontal",
+                description:
+                  "Grille : 2 images empilées l'une au-dessus de l'autre, ou 3 à 4 images en grille. Mockups : exactement 2 images dans des cadres téléphone.",
+              },
+            },
+            {
               name: "medias",
               type: "array",
               label: "Images / Mockups",
+              minRows: 2,
+              maxRows: 4,
+              required: true,
+              admin: {
+                description:
+                  "Mode Mockups : exactement 2 images. Mode Grille : entre 2 et 4 images.",
+              },
+              validate: (value, { siblingData }) => {
+                const layout = (
+                  siblingData as { mediaLayout?: string } | undefined
+                )?.mediaLayout;
+                const count = Array.isArray(value) ? value.length : 0;
+
+                if (layout === "mockup") {
+                  if (count === 2) return true;
+                  return "Le mode Mockups nécessite exactement 2 images.";
+                }
+
+                if (count >= 2 && count <= 4) return true;
+                return "Le mode Grille nécessite entre 2 et 4 images.";
+              },
               fields: [
                 {
                   name: "image",
@@ -222,7 +265,7 @@ export const Projects: CollectionConfig = {
                 {
                   name: "caption",
                   type: "text",
-                  label: "Légende",
+                  label: "Légende (mode Mockups)",
                 },
               ],
             },

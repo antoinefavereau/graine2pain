@@ -38,6 +38,8 @@ export interface SplitStatsBlock {
   stats?: StatItem[];
 }
 
+export type SplitMediaLayout = "grid" | "mockup";
+
 export interface SplitMediaBlock {
   blockType: "splitMediaBlock";
   id?: string;
@@ -48,6 +50,7 @@ export interface SplitMediaBlock {
   ctaLabel?: string;
   ctaUrl?: string;
   ctaIcon?: Media;
+  mediaLayout?: SplitMediaLayout;
   medias?: MediaItem[];
 }
 
