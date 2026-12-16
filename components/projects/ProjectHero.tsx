@@ -40,7 +40,7 @@ export default function ProjectHero({ project }: ProjectHeroProps) {
             priority
             variant="hero"
             className="w-full"
-            style={{ maxWidth: "min(38rem, 56dvh)" }}
+            style={{ maxWidth: "min(38rem, 56dvh, 68vw)" }}
           />
         </div>
       )}
