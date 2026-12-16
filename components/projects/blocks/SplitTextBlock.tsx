@@ -27,7 +27,7 @@ export default function SplitTextBlock({ block }: SplitTextBlockProps) {
           </div>
 
           {(block.ctaLabel || block.ctaNote) && (
-            <div className="max-md:order-2 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+            <div className="max-md:order-2 flex flex-wrap items-center gap-x-4 gap-y-3">
               <BlockCta
                 label={block.ctaLabel}
                 url={block.ctaUrl}
@@ -36,7 +36,7 @@ export default function SplitTextBlock({ block }: SplitTextBlockProps) {
               />
 
               {block.ctaNote && (
-                <p className="text-[11px] sm:text-xs text-grey-base leading-snug max-w-xs">
+                <p className="flex-1 min-w-48 text-[11px] sm:text-xs text-grey-base leading-snug">
                   {block.ctaNote}
                 </p>
               )}
