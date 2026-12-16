@@ -1,10 +1,18 @@
 import type { IconType } from "react-icons";
+import { FaLinkedinIn } from "react-icons/fa6";
 import {
+  MdCheck,
+  MdContentCopy,
   MdNorthEast,
   MdOpenInNew,
   MdOutlineChatBubbleOutline,
+  MdOutlineDescription,
+  MdOutlineDownload,
+  MdOutlineEmail,
   MdOutlineFolderOpen,
+  MdOutlineLocationOn,
   MdOutlinePerson,
+  MdOutlineSchedule,
   MdOutlineStarBorder,
   MdVerified,
 } from "react-icons/md";
@@ -18,6 +26,14 @@ const ICONS = {
   verified: MdVerified,
   open_in_new: MdOpenInNew,
   north_east: MdNorthEast,
+  mail: MdOutlineEmail,
+  copy: MdContentCopy,
+  check: MdCheck,
+  download: MdOutlineDownload,
+  schedule: MdOutlineSchedule,
+  location_on: MdOutlineLocationOn,
+  description: MdOutlineDescription,
+  linkedin: FaLinkedinIn,
 } as const satisfies Record<string, IconType>;
 
 export type IconName = keyof typeof ICONS;

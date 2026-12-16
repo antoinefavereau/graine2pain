@@ -13,6 +13,7 @@ import { Tags } from "./collections/Tags";
 import { InfoCard } from "./collections/InfoCard";
 import { Recommandations } from "./collections/Recommandations";
 import { Projects } from "./collections/Projects";
+import { Contact } from "./globals/Contact";
 import { translateEndpointHandler } from "./lib/ai/endpoint";
 
 const filename = fileURLToPath(import.meta.url);
@@ -44,7 +45,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  globals: [],
+  globals: [Contact],
   collections: [Users, Media, Tags, InfoCard, Recommandations, Projects],
   endpoints: [
     {

@@ -92,7 +92,58 @@
   "Contact": {
     "title": "Me contacter",
     "description": "Contacter Athéna Moreau, Product Designer UX/UI basée à Paris.",
-    "soon": "Page bientôt disponible..."
+    "available": "Disponible pour de nouvelles opportunités",
+    "unavailable": "Actuellement en poste — ouverte aux échanges",
+    "headlinePrefix": "Parlons de votre prochain",
+    "headlineHighlight": "produit.",
+    "subtitle": "Pas de formulaire interminable — choisissez un sujet si vous le souhaitez, puis écrivez-moi en un clic.",
+    "topicLabel": "Sujet (optionnel)",
+    "subjectPreviewLabel": "Objet",
+    "defaultSubject": "Prise de contact — Portfolio",
+    "defaultBody": "Bonjour Athéna,\n\nJe viens de découvrir votre portfolio et j'aimerais échanger avec vous.\n",
+    "sendEmail": "Envoyer un mail",
+    "copyEmail": "Copier l'adresse",
+    "copied": "Adresse copiée !",
+    "topics": {
+      "recruitment": {
+        "label": "Recrutement / CDI",
+        "subject": "Opportunité Product Designer UX/UI",
+        "body": "Bonjour Athéna,\n\nNous recherchons une Product Designer UX/UI et votre profil a retenu notre attention.\n"
+      },
+      "freelance": {
+        "label": "Mission freelance",
+        "subject": "Projet freelance UX/UI",
+        "body": "Bonjour Athéna,\n\nNous avons un projet produit sur lequel nous aimerions collaborer avec vous.\n"
+      },
+      "designSystem": {
+        "label": "Design System",
+        "subject": "Échange autour d'un Design System",
+        "body": "Bonjour Athéna,\n\nVotre travail sur les Design Systems nous intéresse et nous aimerions en discuter.\n"
+      },
+      "hello": {
+        "label": "Juste discuter",
+        "subject": "Bonjour Athéna !",
+        "body": "Bonjour Athéna,\n\nJ'ai beaucoup aimé votre portfolio et je voulais simplement vous écrire un petit mot.\n"
+      }
+    },
+    "card": {
+      "role": "Product Designer UX/UI",
+      "location": "Paris, France · Remote",
+      "responseTime": "Réponse sous 24h",
+      "localTimeLabel": "Heure locale",
+      "copyHint": "Cliquer pour copier l'email"
+    },
+    "linkedin": {
+      "title": "LinkedIn",
+      "subtitle": "/in/athena-moreau"
+    },
+    "cv": {
+      "title": "Curriculum Vitae",
+      "downloadSubtitle": "Télécharger le PDF",
+      "requestSubtitle": "Demander par email",
+      "requestSubject": "Demande de CV — Athéna Moreau",
+      "requestBody": "Bonjour Athéna,\n\nSerait-il possible de recevoir votre CV ?\n"
+    }
   },
   "LocaleSwitcher": {
     "switch": "Changer de langue",
