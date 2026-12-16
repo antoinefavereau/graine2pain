@@ -74,6 +74,35 @@ export type ProjectBlock =
   | SplitTextBlock;
 
 // ─────────────────────────────────────────
+// Hero media block types
+// ─────────────────────────────────────────
+
+export interface SingleImageHeroBlock {
+  blockType: "singleImage";
+  id?: string;
+  image: Media;
+}
+
+export interface LaptopMockupHeroBlock {
+  blockType: "laptopMockup";
+  id?: string;
+  image: Media;
+}
+
+export interface PhoneMockupsHeroBlock {
+  blockType: "phoneMockups";
+  id?: string;
+  leftImage: Media;
+  centerImage: Media;
+  rightImage: Media;
+}
+
+export type HeroMediaBlock =
+  | SingleImageHeroBlock
+  | LaptopMockupHeroBlock
+  | PhoneMockupsHeroBlock;
+
+// ─────────────────────────────────────────
 // Project type
 // ─────────────────────────────────────────
 
@@ -83,6 +112,6 @@ export interface Project {
   title: string;
   titleHighlight?: string;
   subTitle: string;
-  images: { image: Media; id?: string }[];
+  heroMedia?: HeroMediaBlock[];
   blocks?: ProjectBlock[];
 }

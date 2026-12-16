@@ -30,7 +30,13 @@ const getProjectById = cache(
 );
 
 function resolveProjectImageUrl(project: Project): string | undefined {
-  const url = project.images?.[0]?.image?.url;
+  const hero = project.heroMedia?.[0];
+  let url: string | null | undefined;
+  if (hero?.blockType === "singleImage" || hero?.blockType === "laptopMockup") {
+    url = hero.image?.url;
+  } else if (hero?.blockType === "phoneMockups") {
+    url = hero.centerImage?.url ?? hero.leftImage?.url ?? hero.rightImage?.url;
+  }
   if (!url) return undefined;
   try {
     return new URL(url, SITE_URL).toString();

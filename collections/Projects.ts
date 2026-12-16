@@ -39,27 +39,83 @@ export const Projects: CollectionConfig = {
       localized: true,
     },
     {
-      name: "images",
-      type: "array",
-      label: "Images du projet — 1 image ou 3 mockups téléphone",
+      name: "heroMedia",
+      type: "blocks",
+      label: "Visuel principal du projet",
       minRows: 1,
-      maxRows: 3,
-      validate: (value: unknown[] | null | undefined) => {
-        if (!value) return true;
-        if (value.length === 1 || value.length === 3) return true;
-        return "Le nombre d'images doit être exactement 1 (image libre) ou 3 (mockups téléphone)";
-      },
+      maxRows: 1,
       required: true,
       admin: {
         description:
-          "1 image : affichage plein écran. 3 images : affichées dans des mockups téléphone.",
+          "Choisissez un seul format d'affichage : image libre, mockup PC portable ou 3 mockups téléphone.",
       },
-      fields: [
+      blocks: [
         {
-          name: "image",
-          type: "upload",
-          relationTo: "media",
-          required: true,
+          slug: "singleImage",
+          labels: {
+            singular: "Image libre",
+            plural: "Images libres",
+          },
+          fields: [
+            {
+              name: "image",
+              type: "upload",
+              relationTo: "media",
+              label: "Image",
+              required: true,
+            },
+          ],
+        },
+        {
+          slug: "laptopMockup",
+          labels: {
+            singular: "Mockup PC portable",
+            plural: "Mockups PC portable",
+          },
+          fields: [
+            {
+              name: "image",
+              type: "upload",
+              relationTo: "media",
+              label: "Capture d'écran (format 16:10 recommandé)",
+              required: true,
+            },
+          ],
+        },
+        {
+          slug: "phoneMockups",
+          labels: {
+            singular: "Mockups téléphone (3 écrans)",
+            plural: "Mockups téléphone",
+          },
+          fields: [
+            {
+              type: "row",
+              fields: [
+                {
+                  name: "leftImage",
+                  type: "upload",
+                  relationTo: "media",
+                  label: "Écran gauche",
+                  required: true,
+                },
+                {
+                  name: "centerImage",
+                  type: "upload",
+                  relationTo: "media",
+                  label: "Écran central",
+                  required: true,
+                },
+                {
+                  name: "rightImage",
+                  type: "upload",
+                  relationTo: "media",
+                  label: "Écran droit",
+                  required: true,
+                },
+              ],
+            },
+          ],
         },
       ],
     },

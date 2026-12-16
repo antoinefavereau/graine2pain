@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 
 import Card from "@/components/Card";
+import LaptopFrame from "@/components/LaptopFrame";
 import PhoneMockupGroup from "@/components/PhoneMockupGroup";
 
 export type ProjectCardProps = {
@@ -11,8 +12,7 @@ export type ProjectCardProps = {
 };
 
 export default function ProjectCard({ project }: ProjectCardProps) {
-  const imgs = project.images ?? [];
-  const hasThree = imgs.length >= 3;
+  const hero = project.heroMedia?.[0];
 
   return (
     <Card variant="dark">
@@ -25,18 +25,31 @@ export default function ProjectCard({ project }: ProjectCardProps) {
         </p>
         <div className="flex flex-1 gap-2">
           <div className="relative flex-1 overflow-hidden">
-            {hasThree ? (
+            {hero?.blockType === "phoneMockups" ? (
               <div className="absolute inset-0 h-[130%] flex items-center justify-start">
                 <PhoneMockupGroup
-                  images={imgs}
+                  images={[
+                    { image: hero.leftImage },
+                    { image: hero.centerImage },
+                    { image: hero.rightImage },
+                  ]}
                   title={project.title}
                   maxItems={2}
                   className="justify-start"
                 />
               </div>
-            ) : imgs[0] ? (
+            ) : hero?.blockType === "laptopMockup" && hero.image?.url ? (
+              <div className="absolute inset-0 flex items-start justify-center pt-3">
+                <LaptopFrame
+                  src={hero.image.url}
+                  alt={project.title}
+                  variant="card"
+                  className="w-[76%]"
+                />
+              </div>
+            ) : hero?.blockType === "singleImage" && hero.image?.url ? (
               <Image
-                src={imgs[0].image?.url || ""}
+                src={hero.image.url}
                 alt={project.title}
                 fill
                 className="object-contain object-bottom-left"
