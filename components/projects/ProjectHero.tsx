@@ -15,7 +15,7 @@ export default function ProjectHero({ project }: ProjectHeroProps) {
   const hero = project.heroMedia?.[0];
 
   return (
-    <section className="min-h-dvh flex flex-col justify-between pb-24 px-6 sm:px-8 md:px-12 relative overflow-hidden">
+    <section className="min-h-dvh flex flex-col justify-between pb-24 max-md:pb-[calc(9rem+env(safe-area-inset-bottom))] px-6 sm:px-8 md:px-12 relative overflow-hidden">
       {/* ── 3 images : téléphones en fond ── */}
       {hero?.blockType === "phoneMockups" && (
         <div className="absolute inset-y-24 top-40 inset-x-6 sm:inset-x-8 md:inset-x-12 -z-10">
@@ -33,14 +33,14 @@ export default function ProjectHero({ project }: ProjectHeroProps) {
 
       {/* ── 1 image : mockup PC portable ── */}
       {hero?.blockType === "laptopMockup" && hero.image?.url && (
-        <div className="absolute top-6 sm:top-8 bottom-16 sm:bottom-20 inset-x-6 sm:inset-x-8 md:inset-x-12 -z-10 flex items-center justify-center">
+        <div className="absolute top-8 bottom-[calc(14rem+env(safe-area-inset-bottom))] md:bottom-20 inset-x-6 sm:inset-x-8 md:inset-x-12 -z-10 flex items-center justify-center">
           <LaptopFrame
             src={hero.image.url}
             alt={project.title}
             priority
             variant="hero"
             className="w-full"
-            style={{ maxWidth: "min(38rem, 56dvh, 68vw)" }}
+            style={{ maxWidth: "min(38rem, 52dvh, 68vw)" }}
           />
         </div>
       )}
