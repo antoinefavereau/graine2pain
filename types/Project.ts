@@ -54,7 +54,24 @@ export interface SplitMediaBlock {
   medias?: MediaItem[];
 }
 
-export type ProjectBlock = TextBlock | SplitStatsBlock | SplitMediaBlock;
+export interface SplitTextBlock {
+  blockType: "splitTextBlock";
+  id?: string;
+  label?: string;
+  title: string;
+  subTitle?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  ctaIcon?: Media;
+  ctaNote?: string;
+  content: SerializedEditorState; // Lexical rich text
+}
+
+export type ProjectBlock =
+  | TextBlock
+  | SplitStatsBlock
+  | SplitMediaBlock
+  | SplitTextBlock;
 
 // ─────────────────────────────────────────
 // Project type

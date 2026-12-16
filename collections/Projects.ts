@@ -271,6 +271,62 @@ export const Projects: CollectionConfig = {
             },
           ],
         },
+
+        // ─────────────────────────────────────────
+        // SPLIT TEXT BLOCK — Carte 2 colonnes : titre + sous-titre + CTA gauche | texte riche droite
+        // ─────────────────────────────────────────
+        {
+          slug: "splitTextBlock",
+          labels: {
+            singular: "Split Texte",
+            plural: "Split Textes",
+          },
+          fields: [
+            {
+              name: "label",
+              type: "text",
+              label: "Label (optionnel)",
+            },
+            {
+              name: "title",
+              type: "text",
+              label: "Titre principal",
+              required: true,
+            },
+            {
+              name: "subTitle",
+              type: "text",
+              label: "Sous-titre",
+            },
+            {
+              name: "ctaLabel",
+              type: "text",
+              label: "Texte du lien CTA",
+            },
+            {
+              name: "ctaUrl",
+              type: "text",
+              label: "URL du lien CTA",
+            },
+            {
+              name: "ctaIcon",
+              type: "upload",
+              relationTo: "media",
+              label: "Icône du lien CTA",
+            },
+            {
+              name: "ctaNote",
+              type: "text",
+              label: "Note à côté du CTA (optionnelle)",
+            },
+            {
+              name: "content",
+              type: "richText",
+              label: "Contenu",
+              required: true,
+            },
+          ],
+        },
       ],
     },
   ],

@@ -14,10 +14,9 @@ import {
 import Image from "next/image";
 import { twMerge } from "tailwind-merge";
 
-import Button from "@/components/Button";
 import PhoneFrame from "@/components/PhoneFrame";
 import Card from "@/components/Card";
-import Icon from "@/components/Icon";
+import BlockCta from "@/components/projects/blocks/BlockCta";
 import BlockLabel from "@/components/projects/blocks/BlockLabel";
 import Cursor from "@/components/Cursor";
 import { getScrollContainer } from "@/components/LenisProvider";
@@ -224,31 +223,12 @@ export default function SplitMediaBlock({ block }: SplitMediaBlockProps) {
                 </div>
               )}
 
-              {block.ctaLabel && (
-                <div className="self-start mt-2">
-                  <Button
-                    href={block.ctaUrl ?? "#"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    variant="outline"
-                    color="grey"
-                  >
-                    <span className="w-5 h-5 flex items-center justify-center">
-                      {block.ctaIcon?.url && (
-                        <Image
-                          src={block.ctaIcon.url}
-                          alt={block.ctaIcon.alt}
-                          width={16}
-                          height={16}
-                          className="object-contain rounded-xs"
-                        />
-                      )}
-                    </span>
-                    <span className="trim-cap">{block.ctaLabel}</span>
-                    <Icon name="north_east" className="text-xl!" />
-                  </Button>
-                </div>
-              )}
+              <BlockCta
+                label={block.ctaLabel}
+                url={block.ctaUrl}
+                icon={block.ctaIcon}
+                className="mt-2"
+              />
             </div>
           </div>
 
