@@ -107,30 +107,29 @@ export default function AboutHero() {
       </p>
 
       {/* Card superposée en bas d'Athéna */}
-      <div
-        ref={cardRef}
-        className="absolute bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-16 ms-4 right-4 sm:right-12 md:right-16 lg:right-28 max-w-md sm:max-w-lg lg:max-w-xl will-change-transform z-20"
+      <Card
+        surfaceRef={cardRef}
+        wrapperClassName="absolute bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-16 ms-4 right-4 sm:right-12 md:right-16 lg:right-28 max-w-md sm:max-w-lg lg:max-w-xl z-20"
+        className="p-6 flex flex-col gap-2"
       >
-        <Card className="p-6 flex flex-col gap-2">
-          <h2 className="text-lg sm:text-xl font-bold text-grey-lighter">
-            {t("introTitle")}
-          </h2>
-          <p className="text-sm sm:text-base text-grey-lighter font-extralight">
-            {t.rich("introText", {
-              bold: (chunks) => <strong className="font-bold">{chunks}</strong>,
-            })}
-          </p>
+        <h2 className="text-lg sm:text-xl font-bold text-grey-lighter">
+          {t("introTitle")}
+        </h2>
+        <p className="text-sm sm:text-base text-grey-lighter font-extralight">
+          {t.rich("introText", {
+            bold: (chunks) => <strong className="font-bold">{chunks}</strong>,
+          })}
+        </p>
 
-          {/* Curseur Figma avec la main et le tag Moreau Athéna */}
-          <div
-            ref={cursorRef}
-            aria-hidden="true"
-            className="absolute top-5 right-24 md:right-16 lg:right-8 z-30 pointer-events-none will-change-transform"
-          >
-            <Cursor title="Moreau Athéna" />
-          </div>
-        </Card>
-      </div>
+        {/* Curseur Figma avec la main et le tag Moreau Athéna */}
+        <div
+          ref={cursorRef}
+          aria-hidden="true"
+          className="absolute top-5 right-24 md:right-16 lg:right-8 z-30 pointer-events-none will-change-transform"
+        >
+          <Cursor title="Moreau Athéna" />
+        </div>
+      </Card>
     </section>
   );
 }

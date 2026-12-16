@@ -181,7 +181,8 @@
   --color-info-darker: var(--info-darker);
   --color-info-black: var(--info-black);
 
-  --font-sans: var(--font-inter), sans-serif;
+  --font-sans: var(--font-bricolage-grotesque), sans-serif;
+  --font-display: var(--font-urbanist), sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
@@ -201,7 +202,7 @@
 body {
   background: var(--color-grey-darkest);
   color: var(--color-grey-lighter);
-  font-family: var(--font-inter), sans-serif;
+  font-family: var(--font-bricolage-grotesque), sans-serif;
 }
 
 .scrollbar-hide::-webkit-scrollbar {
@@ -211,4 +212,10 @@ body {
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@layer utilities {
+  .trim-cap {
+    text-box: trim-both cap alphabetic;
+  }
 }

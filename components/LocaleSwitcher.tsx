@@ -63,7 +63,7 @@ export default function LocaleSwitcher({ className }: LocaleSwitcherProps) {
         )}
         aria-label="Français"
       >
-        Fr
+        <span className="trim-cap">Fr</span>
       </Button>
 
       <Button
@@ -81,7 +81,7 @@ export default function LocaleSwitcher({ className }: LocaleSwitcherProps) {
         )}
         aria-label="English"
       >
-        En
+        <span className="trim-cap">En</span>
       </Button>
     </Card>
   );

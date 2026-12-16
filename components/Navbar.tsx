@@ -218,15 +218,28 @@ export default function Navbar({ className }: NavbarProps = {}) {
     const scrollEl =
       scrollContainerRef.current ?? document.getElementById("app-scroll");
     const getScrollY = () => (scrollEl ? scrollEl.scrollTop : window.scrollY);
+    const getDistanceFromBottom = () => {
+      if (scrollEl) {
+        return (
+          scrollEl.scrollHeight - (scrollEl.scrollTop + scrollEl.clientHeight)
+        );
+      }
+      return (
+        document.documentElement.scrollHeight -
+        (window.scrollY + window.innerHeight)
+      );
+    };
     const scrollTarget: EventTarget = scrollEl ?? window;
 
     const handleScroll = () => {
       const y = getScrollY();
-      if (!lastScrolled && y > 50) {
+      const distanceFromBottom = getDistanceFromBottom();
+
+      if (!lastScrolled && y > 50 && distanceFromBottom > 50) {
         lastScrolled = true;
         wasScrolledGlobal = true;
         setIsScrolled(true);
-      } else if (lastScrolled && y < 20) {
+      } else if (lastScrolled && (y < 20 || distanceFromBottom < 20)) {
         lastScrolled = false;
         wasScrolledGlobal = false;
         setIsScrolled(false);
@@ -241,14 +254,20 @@ export default function Navbar({ className }: NavbarProps = {}) {
       }, 60);
 
       scrollTarget.addEventListener("scroll", handleScroll, { passive: true });
+      window.addEventListener("resize", handleScroll, { passive: true });
       return () => {
         clearTimeout(timer);
         scrollTarget.removeEventListener("scroll", handleScroll);
+        window.removeEventListener("resize", handleScroll);
       };
     } else {
       handleScroll();
       scrollTarget.addEventListener("scroll", handleScroll, { passive: true });
-      return () => scrollTarget.removeEventListener("scroll", handleScroll);
+      window.addEventListener("resize", handleScroll, { passive: true });
+      return () => {
+        scrollTarget.removeEventListener("scroll", handleScroll);
+        window.removeEventListener("resize", handleScroll);
+      };
     }
   }, [scrollContainerRef]);
 
@@ -364,7 +383,7 @@ export default function Navbar({ className }: NavbarProps = {}) {
                             : "grid-cols-[1fr] opacity-100 ml-2",
                         )}
                       >
-                        <span className="min-w-0 overflow-hidden whitespace-nowrap text-xs font-semibold uppercase select-none">
+                        <span className="min-w-0 overflow-x-clip whitespace-nowrap text-xs font-semibold uppercase select-none trim-cap">
                           {link.label}
                         </span>
                       </span>

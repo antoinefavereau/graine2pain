@@ -52,7 +52,7 @@ export default async function AboutPage() {
           addressLocality: "Paris",
           addressCountry: "FR",
         },
-        sameAs: ["https://www.linkedin.com/in/ath%C3%A9na-moreau-80a397239"],
+        sameAs: ["https://www.linkedin.com/in/athena-moreau"],
         knowsAbout: [
           "UX Design",
           "UI Design",

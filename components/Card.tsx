@@ -5,6 +5,7 @@ import { twMerge } from "tailwind-merge";
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
+  surfaceRef?: React.Ref<HTMLDivElement>;
   wrapperStyle?: React.CSSProperties;
   wrapperClassName?: string;
   variant?: "default" | "dark";
@@ -14,6 +15,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   {
     children,
     className,
+    surfaceRef,
     wrapperStyle,
     wrapperClassName,
     variant = "default",
@@ -35,6 +37,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   return (
     <div ref={ref} style={wrapperStyle} className={twMerge(wrapperClassName)}>
       <div
+        ref={surfaceRef}
         {...props}
         className={twMerge(
           "relative isolate backdrop-blur-sm rounded-[18px]",

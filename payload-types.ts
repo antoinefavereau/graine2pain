@@ -232,12 +232,30 @@ export interface Project {
   titleHighlight?: string | null;
   subTitle: string;
   /**
-   * 1 image : affichage plein écran. 3 images : affichées dans des mockups téléphone.
+   * Choisissez un seul format d'affichage : image libre, mockup PC portable ou 3 mockups téléphone.
    */
-  images: {
-    image: number | Media;
-    id?: string | null;
-  }[];
+  heroMedia: (
+    | {
+        image: number | Media;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'singleImage';
+      }
+    | {
+        image: number | Media;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'laptopMockup';
+      }
+    | {
+        leftImage: number | Media;
+        centerImage: number | Media;
+        rightImage: number | Media;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'phoneMockups';
+      }
+  )[];
   blocks?:
     | (
         | {
@@ -317,16 +335,48 @@ export interface Project {
             ctaLabel?: string | null;
             ctaUrl?: string | null;
             ctaIcon?: (number | null) | Media;
-            medias?:
-              | {
-                  image: number | Media;
-                  caption?: string | null;
-                  id?: string | null;
-                }[]
-              | null;
+            /**
+             * Grille : 2 images empilées l'une au-dessus de l'autre, ou 3 à 4 images en grille. Mockups : exactement 2 images dans des cadres téléphone.
+             */
+            mediaLayout: 'grid' | 'mockup';
+            /**
+             * Mode Mockups : exactement 2 images. Mode Grille : entre 2 et 4 images.
+             */
+            medias: {
+              image: number | Media;
+              caption?: string | null;
+              id?: string | null;
+            }[];
             id?: string | null;
             blockName?: string | null;
             blockType: 'splitMediaBlock';
+          }
+        | {
+            label?: string | null;
+            title: string;
+            subTitle?: string | null;
+            ctaLabel?: string | null;
+            ctaUrl?: string | null;
+            ctaIcon?: (number | null) | Media;
+            ctaNote?: string | null;
+            content: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            };
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'splitTextBlock';
           }
       )[]
     | null;
@@ -507,11 +557,32 @@ export interface ProjectsSelect<T extends boolean = true> {
   title?: T;
   titleHighlight?: T;
   subTitle?: T;
-  images?:
+  heroMedia?:
     | T
     | {
-        image?: T;
-        id?: T;
+        singleImage?:
+          | T
+          | {
+              image?: T;
+              id?: T;
+              blockName?: T;
+            };
+        laptopMockup?:
+          | T
+          | {
+              image?: T;
+              id?: T;
+              blockName?: T;
+            };
+        phoneMockups?:
+          | T
+          | {
+              leftImage?: T;
+              centerImage?: T;
+              rightImage?: T;
+              id?: T;
+              blockName?: T;
+            };
       };
   blocks?:
     | T
@@ -555,6 +626,7 @@ export interface ProjectsSelect<T extends boolean = true> {
               ctaLabel?: T;
               ctaUrl?: T;
               ctaIcon?: T;
+              mediaLayout?: T;
               medias?:
                 | T
                 | {
@@ -562,6 +634,20 @@ export interface ProjectsSelect<T extends boolean = true> {
                     caption?: T;
                     id?: T;
                   };
+              id?: T;
+              blockName?: T;
+            };
+        splitTextBlock?:
+          | T
+          | {
+              label?: T;
+              title?: T;
+              subTitle?: T;
+              ctaLabel?: T;
+              ctaUrl?: T;
+              ctaIcon?: T;
+              ctaNote?: T;
+              content?: T;
               id?: T;
               blockName?: T;
             };

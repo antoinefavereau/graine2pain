@@ -285,7 +285,7 @@ export default function BacklightTitle({
     >
       <h1
         ref={textWrapperRef}
-        className="relative tracking-tight leading-[0.75] font-bold"
+        className="relative font-display tracking-tight leading-[0.75] font-bold"
         style={{
           fontSize: resolvedFontSize,
           backgroundColor: resolvedBaseColor,

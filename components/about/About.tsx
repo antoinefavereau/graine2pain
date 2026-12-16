@@ -11,6 +11,9 @@ import { twMerge } from "tailwind-merge";
 import AboutHero from "@/components/about/AboutHero";
 import AboutHardSkills from "@/components/about/AboutHardSkills";
 import AboutSoftSkills from "@/components/about/AboutSoftSkills";
+import AthenaDepthCanvas, {
+  type AthenaDepthCanvasHandle,
+} from "@/components/about/AthenaDepthCanvas";
 import FigmaEditCard from "@/components/FigmaEditCard";
 import ScrollTypewriter from "@/components/ScrollTypewriter";
 import { getScrollContainer } from "@/components/LenisProvider";
@@ -21,7 +24,9 @@ export default function About() {
   const t = useTranslations("About");
   const [isScanning, setIsScanning] = useState(false);
   const [isSoftSkills, setIsSoftSkills] = useState(false);
+  const [isDepthReady, setIsDepthReady] = useState(false);
   const isSoftSkillsRef = useRef(false);
+  const depthCanvasRef = useRef<AthenaDepthCanvasHandle>(null);
   const skillsHeaderRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const athenaWrapperRef = useRef<HTMLDivElement>(null);
@@ -110,10 +115,14 @@ export default function About() {
           lastScanProgress = p;
           if (lastScanSettled !== "start") {
             lastScanSettled = "start";
-            athena3d.style.clipPath = "inset(0% 0 0 0)";
+            athena3d.style.clipPath = "inset(-10% -10% -10% -10%)";
             athenaReal.style.clipPath = "inset(0 -50% 100% -50%)";
             scanBar.style.opacity = "0";
             scanPercent.textContent = "0 %";
+            depthCanvasRef.current?.updateState({
+              scanY: 0,
+              scanIntensity: 0,
+            });
           }
           return;
         }
@@ -127,10 +136,14 @@ export default function About() {
           lastScanProgress = p;
           if (lastScanSettled !== "end") {
             lastScanSettled = "end";
-            athena3d.style.clipPath = "inset(100% 0 0 0)";
+            athena3d.style.clipPath = "inset(110% -10% -10% -10%)";
             athenaReal.style.clipPath = "inset(0 -50% 0% -50%)";
             scanBar.style.opacity = "0";
             scanPercent.textContent = "100 %";
+            depthCanvasRef.current?.updateState({
+              scanY: 1,
+              scanIntensity: 0,
+            });
           }
           return;
         }
@@ -157,7 +170,7 @@ export default function About() {
               )
             : 0;
 
-        athena3d.style.clipPath = `inset(${clipPct}% 0 0 0)`;
+        athena3d.style.clipPath = `inset(${clipPct}% -10% -10% -10%)`;
         athenaReal.style.clipPath = `inset(0 -50% ${100 - clipPct}% -50%)`;
 
         const barOpacity = Math.min(1, p / 0.04, (1 - p) / 0.04);
@@ -168,6 +181,10 @@ export default function About() {
         scanBar.style.transform = `translate3d(-50%, ${scanY}px, 0)`;
         scanBar.style.opacity = String(barOpacity);
         scanPercent.textContent = `${Math.round(p * 100)} %`;
+        depthCanvasRef.current?.updateState({
+          scanY: clipPct / 100,
+          scanIntensity: barOpacity,
+        });
       };
 
       // État déterministe à deux paliers pour Hero -> Hard Skills -> Soft Skills
@@ -267,6 +284,14 @@ export default function About() {
         gsap.set(athenaRealInner, {
           scale: realScale,
           force3D: true,
+        });
+
+        const parallaxWeight = gsap.utils.interpolate(1, 0.42, p1) * (1 - p2);
+        const scrollTilt = Math.sin(p1 * Math.PI) * 0.65;
+        depthCanvasRef.current?.updateState({
+          parallaxWeight,
+          scrollTilt,
+          accentMix: p1 * (1 - p2),
         });
 
         applyScan();
@@ -396,7 +421,7 @@ export default function About() {
             <div
               ref={athena3dRef}
               className="absolute inset-0"
-              style={{ clipPath: "inset(0% 0 0 0)" }}
+              style={{ clipPath: "inset(-10% -10% -10% -10%)" }}
             >
               <Image
                 src="/images/athena-3d.png"
@@ -405,7 +430,14 @@ export default function About() {
                 priority
                 fetchPriority="high"
                 sizes="(max-width: 768px) 18vh, 24vh"
-                className="object-contain object-bottom"
+                className={twMerge(
+                  "object-contain object-bottom transition-opacity duration-200",
+                  isDepthReady ? "opacity-0" : "opacity-100",
+                )}
+              />
+              <AthenaDepthCanvas
+                ref={depthCanvasRef}
+                onReadyChange={setIsDepthReady}
               />
             </div>
           </div>

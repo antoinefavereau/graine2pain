@@ -14,10 +14,9 @@ import {
 import Image from "next/image";
 import { twMerge } from "tailwind-merge";
 
-import Button from "@/components/Button";
 import PhoneFrame from "@/components/PhoneFrame";
 import Card from "@/components/Card";
-import Icon from "@/components/Icon";
+import BlockCta from "@/components/projects/blocks/BlockCta";
 import BlockLabel from "@/components/projects/blocks/BlockLabel";
 import Cursor from "@/components/Cursor";
 import { getScrollContainer } from "@/components/LenisProvider";
@@ -36,6 +35,12 @@ export default function SplitMediaBlock({ block }: SplitMediaBlockProps) {
   const sectionRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
+
+  const medias = block.medias ?? [];
+  const mediaLayout =
+    block.mediaLayout ?? (medias.length === 2 ? "mockup" : "grid");
+  const isMockup = mediaLayout === "mockup" && medias.length > 0;
+  const isGrid = mediaLayout === "grid" && medias.length > 0;
 
   useGSAP(
     () => {
@@ -137,18 +142,14 @@ export default function SplitMediaBlock({ block }: SplitMediaBlockProps) {
         <Card
           className={twMerge(
             "relative gap-8 lg:gap-12 px-4 md:px-12 py-6 md:py-8 lg:py-10",
-            block.medias &&
-              block.medias.length === 2 &&
-              "flex flex-col-reverse lg:flex-row items-center",
-            block.medias &&
-              block.medias.length > 2 &&
-              "grid grid-cols-1 md:grid-cols-2",
+            isMockup && "flex flex-col-reverse lg:flex-row items-center",
+            isGrid && "grid grid-cols-1 md:grid-cols-2",
           )}
         >
           <div className="absolute inset-0 bg-linear-to-tr from-secondary-base/10 to-transparent"></div>
-          {block.medias && block.medias.length === 2 && (
+          {isMockup && (
             <div className="grid grid-cols-2 gap-4 lg:gap-6">
-              {block.medias.map((item, i) => (
+              {medias.map((item, i) => (
                 <div
                   key={item.id ?? i}
                   className="flex flex-col gap-2 sm:gap-4 items-center"
@@ -170,14 +171,19 @@ export default function SplitMediaBlock({ block }: SplitMediaBlockProps) {
             </div>
           )}
 
-          {block.medias && block.medias.length > 2 && (
-            <div className="grid grid-cols-2 gap-4 lg:gap-6 max-md:aspect-square max-md:order-2">
-              {block.medias.map((item, i) => (
+          {isGrid && (
+            <div
+              className={twMerge(
+                "grid auto-rows-fr gap-4 lg:gap-6 max-md:aspect-square max-md:order-2",
+                medias.length <= 2 ? "grid-cols-1" : "grid-cols-2",
+              )}
+            >
+              {medias.map((item, i) => (
                 <div
                   key={item.id ?? i}
                   className={twMerge(
                     "relative rounded-2xl sm:rounded-4xl overflow-hidden",
-                    block.medias?.length === 3 && i === 0 && "col-span-2",
+                    medias.length === 3 && i === 0 && "col-span-2",
                   )}
                 >
                   {item.image?.url && (
@@ -217,31 +223,12 @@ export default function SplitMediaBlock({ block }: SplitMediaBlockProps) {
                 </div>
               )}
 
-              {block.ctaLabel && (
-                <div className="self-start mt-2">
-                  <Button
-                    href={block.ctaUrl ?? "#"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    variant="outline"
-                    color="grey"
-                  >
-                    <span className="w-5 h-5 flex items-center justify-center">
-                      {block.ctaIcon?.url && (
-                        <Image
-                          src={block.ctaIcon.url}
-                          alt={block.ctaIcon.alt}
-                          width={16}
-                          height={16}
-                          className="object-contain rounded-xs"
-                        />
-                      )}
-                    </span>
-                    {block.ctaLabel}
-                    <Icon name="north_east" className="text-xl!" />
-                  </Button>
-                </div>
-              )}
+              <BlockCta
+                label={block.ctaLabel}
+                url={block.ctaUrl}
+                icon={block.ctaIcon}
+                className="mt-2"
+              />
             </div>
           </div>
 

@@ -24,6 +24,9 @@ function cleanProjectBlocks(
     if (original.ctaUrl && !cleanBlock.ctaUrl) {
       cleanBlock.ctaUrl = original.ctaUrl;
     }
+    if (original.mediaLayout) {
+      cleanBlock.mediaLayout = original.mediaLayout;
+    }
 
     // Nettoyer les sous-tableaux (stats, medias) de leurs anciens IDs
     if (Array.isArray(cleanBlock.stats)) {

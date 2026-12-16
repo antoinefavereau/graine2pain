@@ -1073,7 +1073,7 @@ const AboutSoftSkills = forwardRef<HTMLDivElement, AboutSoftSkillsProps>(
                   rel="noopener noreferrer"
                   className="mt-2 inline-flex items-center gap-1 text-xs text-grey-base hover:text-grey-lighter focus-visible:text-grey-lighter transition-colors"
                 >
-                  <span className="underline underline-offset-2">
+                  <span className="underline underline-offset-2 trim-cap">
                     {t("softSkills.mbtiSource")}
                   </span>
                   <Icon name="open_in_new" className="text-sm!" />

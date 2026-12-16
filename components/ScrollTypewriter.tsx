@@ -152,14 +152,35 @@ function updateTypingVisuals(
     return currentCount;
   }
 
-  const targetEl =
-    currentCount > 0
-      ? charElements[Math.min(currentCount - 1, totalChars - 1)]
-      : charElements[0];
+  let targetEl: HTMLElement | null = null;
+  let targetRect: DOMRect | null = null;
+  let atEnd = currentCount > 0;
 
-  if (targetEl) {
-    const targetRect = targetEl.getBoundingClientRect();
-    const atEnd = currentCount > 0;
+  if (currentCount > 0) {
+    for (let i = Math.min(currentCount - 1, totalChars - 1); i >= 0; i--) {
+      const rect = charElements[i].getBoundingClientRect();
+      if (rect.width > 0) {
+        targetEl = charElements[i];
+        targetRect = rect;
+        atEnd = true;
+        break;
+      }
+    }
+  }
+
+  if (!targetEl) {
+    for (let i = 0; i < totalChars; i++) {
+      const rect = charElements[i].getBoundingClientRect();
+      if (rect.width > 0) {
+        targetEl = charElements[i];
+        targetRect = rect;
+        atEnd = false;
+        break;
+      }
+    }
+  }
+
+  if (targetEl && targetRect) {
     const offsetMargin = atEnd ? 2 : 0;
     const x =
       (atEnd ? targetRect.right : targetRect.left) -
@@ -172,6 +193,8 @@ function updateTypingVisuals(
     cursorEl.style.height = `${height}px`;
     cursorEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     cursorEl.style.visibility = showCursor ? "visible" : "hidden";
+  } else {
+    cursorEl.style.visibility = "hidden";
   }
 
   return currentCount;

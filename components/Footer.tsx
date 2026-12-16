@@ -70,12 +70,12 @@ export default function Footer({ className }: FooterProps) {
           <div>
             <span className="font-bold">{t("linkedin")}</span>
             <a
-              href="https://www.linkedin.com/in/ath%C3%A9na-moreau-80a397239"
+              href="https://www.linkedin.com/in/athena-moreau"
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-primary-base transition-colors"
             >
-              linkedin.com/in/athéna-moreau-80a397239
+              linkedin.com/in/athena-moreau
             </a>
           </div>
           <div>
