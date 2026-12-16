@@ -12,7 +12,10 @@ interface SplitTextBlockProps {
 export default function SplitTextBlock({ block }: SplitTextBlockProps) {
   return (
     <section className="p-4 py-12 md:p-12 lg:p-24 xl:p-40">
-      <Card className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 px-6 md:px-12 py-8 md:py-10 lg:py-12">
+      <Card
+        variant="dark"
+        className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10 p-6 md:p-8 lg:p-10"
+      >
         <div className="max-md:contents flex flex-col justify-between gap-6 lg:gap-8">
           <div className="flex flex-col gap-2 lg:gap-3">
             <BlockLabel>{block.label}</BlockLabel>
